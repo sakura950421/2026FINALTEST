@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>三國入卷｜城市、劇情與戰鬥</title>
+  <!-- 畫面、翻書、戰鬥、RWD 樣式均獨立放在 style.css -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 三維地圖及二維劇情、戰鬥共用此畫布 -->
+  <canvas id="c"></canvas>
+  <div id="hud" hidden></div>
+  <div id="tools" hidden>
+    <button onclick="book()">史冊</button>
+    <button onclick="shop()">商店</button>
+    <button onclick="home()">主選單</button>
+  </div>
+  <div id="hint"></div>
+  <div id="panel"></div>
+  <div id="flash"></div>
+
+  <!-- 3D 地圖需要 Three.js；完整遊戲邏輯在 sketch.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+  <!-- 載入角色資料表，再啟動遊戲；背景仍位於同層 backgrounds/ -->
+  <script src="characters/character_manifest.js"></script>
+  <script src="sketch.js"></script>
+</body>
+</html>
