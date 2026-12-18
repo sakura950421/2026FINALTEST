@@ -8,13 +8,10 @@
 <link rel="stylesheet" href="multiplayer.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
-/* 載入期間不允許空白的遊戲面板出現在畫面上。 */
-body:not(.sg-ready) #panel {display:none !important;}
-body #panel[hidden]{display:none!important}
-/* 只在遊戲程式完成啟動後使用原有書本樣式。 */
-#panel:not([hidden]):has(> .coverBook){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;inset:0!important;max-width:none!important;display:flex!important;align-items:center;justify-content:center}
-#panel:not([hidden]):has(> .coverBook) .coverBook{box-sizing:border-box;max-height:83vh;min-height:0!important;width:min(440px,70vw,calc(80vh * .68))!important;padding:clamp(12px,3vh,35px) clamp(18px,3vw,38px)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(1vh,10px)}
-#panel:not([hidden]):has(> .coverBook) .coverBook h1{font-size:clamp(25px,4vh,48px)!important;margin:0 auto!important}
+/* 只控制隱藏狀態，不覆寫 style.css 原有的史冊置中與開闔尺寸。 */
+#panel[hidden] { display:none !important; visibility:hidden !important; }
+/* 進入遊戲後，如果史冊面板已經關閉，不得因 :has() 選擇器重新顯示。 */
+#panel[hidden] * { pointer-events:none !important; }
 /* 真正可見的封面，獨立於尚未初始化的 #panel。 */
 #initialCover {position:fixed;inset:0;z-index:90;display:flex;justify-content:center;align-items:center;background:#292c28;}
 #initialCover[hidden]{display:none!important}

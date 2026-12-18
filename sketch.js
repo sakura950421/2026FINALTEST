@@ -4273,3 +4273,39 @@ enter = function (...args) {
   }
   return result;
 };
+
+
+// 2026-12-19: 按「繼續遊玩」後，清除所有首頁及翻書暫存層。
+// 不改動新遊戲流程、一般劇情對話及史冊主動開啟功能。
+const sgContinueEnter = enter;
+enter = function(...args) {
+  const wasOnMenu = mode === 'menu';
+  if (wasOnMenu) {
+    // 關書過場的鎖不應阻擋繼續讀檔。
+    bindingBusy = false;
+    P.getAnimations({subtree:true}).forEach(a=>a.cancel());
+    P.classList.remove('bindingPanel','closingPanel');
+  }
+  const value = sgContinueEnter.apply(this,args);
+  if (wasOnMenu && mode !== 'menu') {
+    const bootCover = document.getElementById('initialCover');
+    if (bootCover) {bootCover.hidden=true;bootCover.style.display='none';}
+    const bootStatus = document.getElementById('bootStatus');
+    if (bootStatus) bootStatus.hidden=true;
+    // enter 可能同步啟動史官對話：只有仍是首頁封面／書頁時才隱藏。
+    const leftover = P.querySelector('.coverBook,.setupPages,.bindingLeaf,.bindingMotion,.motionMenuCover');
+    if (leftover || (mode === 'map' && !P.querySelector('.dialogue'))) {
+      P.getAnimations({subtree:true}).forEach(a=>a.cancel());
+      P.replaceChildren();
+      P.hidden=true;
+      P.style.display='';
+      P.style.transform='';
+      P.style.left='';
+      P.style.top='';
+      P.classList.remove('bindingPanel','closingPanel','compact','battlePanel');
+    }
+    // 曾留下的全頁翻書幕布若還在，將它清除。
+    document.querySelectorAll('body > .inkPortal,body > .openingCover').forEach(el=>el.remove());
+  }
+  return value;
+};
