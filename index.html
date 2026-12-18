@@ -10,11 +10,11 @@
 <style>
 /* 載入期間不允許空白的遊戲面板出現在畫面上。 */
 body:not(.sg-ready) #panel {display:none !important;}
-#panel[hidden]{display:none!important}
+body #panel[hidden]{display:none!important}
 /* 只在遊戲程式完成啟動後使用原有書本樣式。 */
-#panel:has(> .coverBook){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;inset:0!important;max-width:none!important;display:flex!important;align-items:center;justify-content:center}
-#panel:has(> .coverBook) .coverBook{box-sizing:border-box;max-height:83vh;min-height:0!important;width:min(440px,70vw,calc(80vh * .68))!important;padding:clamp(12px,3vh,35px) clamp(18px,3vw,38px)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(1vh,10px)}
-#panel:has(> .coverBook) .coverBook h1{font-size:clamp(25px,4vh,48px)!important;margin:0 auto!important}
+#panel:not([hidden]):has(> .coverBook){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;inset:0!important;max-width:none!important;display:flex!important;align-items:center;justify-content:center}
+#panel:not([hidden]):has(> .coverBook) .coverBook{box-sizing:border-box;max-height:83vh;min-height:0!important;width:min(440px,70vw,calc(80vh * .68))!important;padding:clamp(12px,3vh,35px) clamp(18px,3vw,38px)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(1vh,10px)}
+#panel:not([hidden]):has(> .coverBook) .coverBook h1{font-size:clamp(25px,4vh,48px)!important;margin:0 auto!important}
 /* 真正可見的封面，獨立於尚未初始化的 #panel。 */
 #initialCover {position:fixed;inset:0;z-index:90;display:flex;justify-content:center;align-items:center;background:#292c28;}
 #initialCover[hidden]{display:none!important}
@@ -25,49 +25,6 @@ body:not(.sg-ready) #panel {display:none !important;}
 #initialCover .sg-small{font-size:12px;color:#ead7ac}
 #bootStatus{position:fixed;top:12px;right:14px;z-index:100;padding:6px 11px;border-radius:100px;background:rgba(37,37,34,.8);color:#fff2d8;font:12px/1.4 system-ui,sans-serif;pointer-events:none}
 #bootStatus[hidden]{display:none!important}
-
-/* 修正舊版封面定位規則互相覆蓋：主選單與載入封面均固定於視窗中央。 */
-#initialCover {inset:0!important;display:grid!important;place-items:center!important;}
-#initialCover[hidden] {display:none!important;}
-#initialCover .sg-cover {position:relative!important;left:auto!important;top:auto!important;transform:none!important;margin:0 auto!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 40px)!important;}
-/* 避免舊樣式的 inset:0 將主選單封面推到左邊。 */
-body.sg-ready #panel:has(> .coverBook) {
-  position:fixed!important;
-  inset:auto!important;
-  top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
-  transform:translate(-50%,-50%)!important;
-  width:min(440px,70vw,calc(80dvh * .68))!important;
-  height:min(78dvh,calc(80vw / .72))!important;
-  max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 40px)!important;
-  margin:0!important;padding:0!important;
-  display:block!important;
-  overflow:visible!important;
-  border:0!important;background:transparent!important;box-shadow:none!important;
-}
-body.sg-ready #panel > .coverBook {
-  position:relative!important;
-  inset:auto!important;left:auto!important;top:auto!important;
-  transform:none!important;
-  width:100%!important;height:100%!important;
-  max-width:100%!important;max-height:100%!important;
-  margin:0!important;
-  box-sizing:border-box!important;
-}
-/* 載入提示：水平置中，位於書封下方區域，不遮住書名和操作。 */
-#bootStatus {
-  position:fixed!important;
-  top:auto!important;right:auto!important;bottom:11%!important;left:50%!important;
-  transform:translateX(-50%)!important;
-  z-index:100!important;
-  color:#f7e8bf!important;
-  background:rgba(21,39,47,.92)!important;
-  border:1px solid rgba(219,193,137,.66)!important;
-  padding:9px 18px!important;
-  border-radius:20px!important;
-  font:500 clamp(13px,1.7vmin,16px)/1.35 system-ui,sans-serif!important;
-  white-space:nowrap!important;
-  box-shadow:0 3px 14px #0004!important;
-}
 </style>
 </head>
 <body>

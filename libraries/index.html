@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三國入卷</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="multiplayer.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<style>
+/* 載入期間不允許空白的遊戲面板出現在畫面上。 */
+body:not(.sg-ready) #panel {display:none !important;}
+body #panel[hidden]{display:none!important}
+/* 只在遊戲程式完成啟動後使用原有書本樣式。 */
+#panel:not([hidden]):has(> .coverBook){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;inset:0!important;max-width:none!important;display:flex!important;align-items:center;justify-content:center}
+#panel:not([hidden]):has(> .coverBook) .coverBook{box-sizing:border-box;max-height:83vh;min-height:0!important;width:min(440px,70vw,calc(80vh * .68))!important;padding:clamp(12px,3vh,35px) clamp(18px,3vw,38px)!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(1vh,10px)}
+#panel:not([hidden]):has(> .coverBook) .coverBook h1{font-size:clamp(25px,4vh,48px)!important;margin:0 auto!important}
+/* 真正可見的封面，獨立於尚未初始化的 #panel。 */
+#initialCover {position:fixed;inset:0;z-index:90;display:flex;justify-content:center;align-items:center;background:#292c28;}
+#initialCover[hidden]{display:none!important}
+#initialCover .sg-cover{position:relative;box-sizing:border-box;width:min(440px,70vw,calc(80vh * .68));height:min(78vh,calc(80vw / .72));max-height:82vh;border:7px double #c7ad75;border-left:21px solid #142c35;border-radius:3px 9px 9px 3px;background:repeating-linear-gradient(90deg,#233e48 0,#294753 5px,#25404a 9px);box-shadow:9px 9px 0 #cabb9d,13px 13px 0 #8c7555,17px 18px 30px #0007;color:#f2e0b1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;}
+#initialCover .sg-cover h1{font-family:serif;font-weight:700;writing-mode:vertical-rl;letter-spacing:.2em;font-size:clamp(30px,5vh,50px);margin:0;padding:16px 12px;background:#e8d6aa;color:#2b434c;border:2px solid #c5a869}
+#initialCover .sg-cover p{margin:0;font-size:clamp(13px,2vmin,17px)}
+#initialCover .sg-seal{position:absolute;top:24px;right:20px;border:2px solid #c99485;padding:7px;color:#e7aa9e;font-size:14px}
+#initialCover .sg-small{font-size:12px;color:#ead7ac}
+#bootStatus{position:fixed;top:12px;right:14px;z-index:100;padding:6px 11px;border-radius:100px;background:rgba(37,37,34,.8);color:#fff2d8;font:12px/1.4 system-ui,sans-serif;pointer-events:none}
+#bootStatus[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden></div>
+<div id="tools" hidden><button onclick="book()">史冊</button><button onclick="shop()">商店</button><button onclick="home()">主選單</button></div>
+<div id="hint"></div><div id="panel" hidden></div><div id="flash"></div>
+<div id="initialCover" role="status" aria-live="polite"><div class="sg-cover"><span class="sg-seal">漢末</span><h1>三國入卷</h1><p>魏・蜀・吳</p><span class="sg-small">一卷史書，三方天下</span></div></div>
+<div id="bootStatus">正在載入…</div>
+<script>
+function finishGameBoot(){
+ const p=document.getElementById('panel');
+ /* sketch.js 已經建立真正的首頁才解除遮罩；不再顯示空 panel。 */
+ if (!p || !p.querySelector('.coverBook .menuActions, .bookPages')) return false;
+ document.body.classList.add('sg-ready');
+ document.getElementById('initialCover').hidden=true;
+ document.getElementById('bootStatus').hidden=true;
+ return true;
+}
+</script>
+<script type="module">
+async function loadScript(src){await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error('無法載入 '+src));document.body.append(script);});}
+try {
+  const THREE=await import('three');window.THREE=THREE;
+  await loadScript('./characters/character_manifest.js');
+  await loadScript('./sketch.js');
+  if(!finishGameBoot()){
+    /* 若程式載入成功但尚未建立封面，嘗試呼叫首頁。 */
+    if(typeof window.home === "function") window.home();
+    finishGameBoot();
+  }
+  try {
+    // 與老師 3D 小島相同：載入老師提供的原版 MP，不使用另一套 Socket.IO 包裝。
+    await loadScript('https://cfchen58.synology.me:3443/mp.js');
+    await import('./multiplayer.js');
+  } catch(e) { console.warn('多人連線暫時不可用，單人模式可繼續。',e); }
+} catch(e) {
+  console.error('遊戲載入失敗：',e);
+  const status=document.getElementById('bootStatus');status.textContent='載入失敗，請檢查網路及程式檔案';status.style.background='#842b24';
+}
+</script>
+</body></html>
