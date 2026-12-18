@@ -4251,3 +4251,25 @@ window.SGOnlineBridge={
   nameTaken(name){return String(name).trim()===String(s.name).trim();},
   renamePlayer(name){s.name=String(name).trim().slice(0,16);save();hud();}
 };
+
+
+// 修正：「繼續遊玩」進入地圖後，未結束的翻書動畫阻止面板關閉。
+// 這裡只清理主選單的封面／翻書動畫，不干涉其他史冊頁面及對話框。
+const sgEnterBeforeCoverFix = enter;
+enter = function (...args) {
+  if (mode === 'menu' && !P.hidden) {
+    // 取消殘留在首頁封面上的過場動畫，避免 bindingBusy 讓 closeP() 提前返回。
+    P.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+    P.querySelectorAll('.bindingLeaf,.turnLeaf,.turnShadow,.openingCover,.inkPortal').forEach(node => node.remove());
+    P.classList.remove('bindingPanel', 'closingPanel');
+    bindingBusy = false;
+  }
+  const result = sgEnterBeforeCoverFix.apply(this, args);
+  // 原版 enter() 將 mode 轉為 map，若仍有首頁封面才強制關閉它；
+  // 首次遊玩所需的史官對話、其他彈窗不會被隱藏。
+  if (mode === 'map' && P.querySelector(':scope > .coverBook')) {
+    P.hidden = true;
+    P.replaceChildren();
+  }
+  return result;
+};
