@@ -472,7 +472,7 @@ function drawBattlePartyMember(b,member,sx,floor,h,index,isPlayer,moving){
   g.save();
   g.translate(sx,floor+jump);
   g.rotate(lean);
-  figure(member.name,0,0,h,isPlayer?b.f:battlePartyColor(member.name,b.f));
+  figure(member.name,0,0,h,isPlayer?b.f:battlePartyColor(member.name,b.f),b.walkFacing===-1);
   g.restore();
   if(!isPlayer){
     // 小型姓名標籤避免兩名不同武將外觀相近時分不清；不占用下方答題區。
@@ -507,6 +507,7 @@ drawBattle=function(){
       const currentEnemy=b.enemies[b.n];
       const stopAt=Number.isFinite(currentEnemy)?currentEnemy-gap:Infinity;
       // 先前答過的小兵沒有碰撞／問答觸發區，可以直接穿過。
+      b.walkFacing=direction>0?1:-1;
       b.playerWorld=Math.max(0,Math.min(stopAt,b.playerWorld+direction*moveSpeed));
       // 起步時 cameraWorld=0：角色先往前走，背景不會自己移動。
       b.cameraWorld=Math.max(0,b.playerWorld-W*.40);
@@ -540,7 +541,13 @@ drawBattle=function(){
   for(let j=0;j<b.enemies.length;j++){
     const sx=b.enemies[j]-b.cameraWorld;
     if(sx>=-padding&&sx<=W+padding){
-      figure(j===2?D[b.f][b.i][3]:'士兵',sx,floor,h,(b.f+1)%3,true);
+      const enemyState=b.enemyStates?.[j];
+      const elapsed=enemyState?performance.now()-enemyState.started:Infinity;
+      const previousAction=roleDrawAction;
+      if(enemyState?.correct && elapsed>=1050){continue;}
+      roleDrawAction=enemyState?.correct?(elapsed<370?'hurt':'death'):(elapsed<650?'hurt':'idle');
+      try{figure(j===2?D[b.f][b.i][3]:'士兵',sx,floor,h,(b.f+1)%3,true);}
+      finally{roleDrawAction=previousAction;}
     }
   }
   for(let i=party.length-1;i>=0;i--){
@@ -576,7 +583,7 @@ answer=function(k){
   const correct=q.opts[k]===q.a;
   previousAnswer(k);
   // 回答後所有同行者與玩家一起做出短暫反應，絕不更動世界座標。
-  if(battle===b)b.partyReaction={correct,started:performance.now()};
+  if(battle===b){b.partyReaction={correct,started:performance.now(),enemyIndex:b.n};b.enemyStates ||= {};b.enemyStates[b.n]={correct,started:performance.now()};}
   if(!battle)return;
   // 把結果固定在原本答題面板的位置；不套用進場位移。
   P.classList.add('resultPanel');
@@ -777,7 +784,7 @@ function drawGamePortrait(n,positionX,baseline,limitH,text){
   // 對話人物應朝向畫面中央：左側往右看，右側往左看。
   // v093 玩家四種肖像都朝右；位於左側不翻轉，位於右側才翻轉。
   const portraitName=roleAssetName(n);
-  const sourceFacesLeft=['短髮裙袍','長髮裙袍','短髮束袖','長髮束袖'].includes(portraitName); // v093 玩家原圖偏左，左側需鏡像面向右側；其餘依原圖向右處理。
+  const sourceFacesLeft=false; // v093 玩家原圖偏左，左側需鏡像面向右側；其餘依原圖向右處理。
   const isLeftSide=positionX<W/2;
   const needsMirror=isLeftSide ? sourceFacesLeft : !sourceFacesLeft;
   g.save();
@@ -800,7 +807,9 @@ function drawGameSprite(n,x,y,h,flip=false,action='idle'){
   const img=roleImage(n,chosen);
   if(!img)return false;
   const count=roleActionFrames[action] && chosen===requested?roleActionFrames[action]:4;
-  const frame=Math.floor(performance.now()/({idle:230,walk:105,run:95,attack:110,skill:130,hurt:160,death:175,revive:160,victory:160}[action]||220))%count;
+  const rate=({idle:230,walk:105,run:95,attack:90,skill:130,hurt:120,death:110,revive:160,victory:160}[action]||220);
+  const clock=(action==='attack'||action==='hurt'||action==='death')&&battle?.partyReaction?.started?Math.max(0,performance.now()-battle.partyReaction.started):performance.now();
+  const frame=(action==='attack'||action==='hurt'||action==='death')?Math.min(count-1,Math.floor(clock/rate)):Math.floor(clock/rate)%count;
   const fh=Math.max(42,Number(entry.bodyHeight)||110);
   const scale=Math.max(.28,Math.min(3.6,h*.91/fh));
   const srcX=frame*192;
@@ -826,7 +835,7 @@ drawBattlePartyMember=function(b,member,sx,floor,h,index,isPlayer,moving){
   const r=b.partyReaction;
   const reaction=r&&performance.now()-r.started<900;
   const previous=roleDrawAction;
-  roleDrawAction=reaction?(r.correct?'victory':'hurt'):(moving?'walk':'idle');
+  roleDrawAction=reaction?(r.correct?(isPlayer?'attack':'victory'):'hurt'):(moving?'walk':'idle');
   try{drawPartyBeforeCharacters(b,member,sx,floor,h,index,isPlayer,moving);}
   finally{roleDrawAction=previous;}
 };
@@ -4219,7 +4228,7 @@ storyPage=function(f,i,k){
 
 // 三國多人連線只讀取下列遊戲狀態，不改動原本單機存檔與戰鬥規則。
 window.SGOnlineBridge={
-  snapshot(){return {name:String(s.name||'遊俠'),look:Number(s.look)||0,faction:Number(s.f),x:Number(x)||0,z:Number(z)||0,facing:Number(facing)||0,progress:Array.isArray(s.p)?s.p.slice(0,3):[0,0,0],mode,points:Number(s.points)||0};},
+  snapshot(){return {name:String(s.name||'遊俠'),look:Number(s.look)||0,faction:Number(s.f),x:Number(x)||0,z:Number(z)||0,facing:Number(facing)||0,progress:Array.isArray(s.p)?s.p.slice(0,3):[0,0,0],mode,points:Number(s.points)||0,collected:Array.isArray(s.col)?s.col.length:0};},
   get scene(){return scene;},
   get THREE(){return window.THREE;},
   createPlayerAvatar(look){
