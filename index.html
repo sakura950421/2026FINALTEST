@@ -22,6 +22,45 @@
 #initialCover .sg-small{font-size:12px;color:#ead7ac}
 #bootStatus{position:fixed;top:12px;right:14px;z-index:100;padding:6px 11px;border-radius:100px;background:rgba(37,37,34,.8);color:#fff2d8;font:12px/1.4 system-ui,sans-serif;pointer-events:none}
 #bootStatus[hidden]{display:none!important}
+
+/* 書本定位修正：封面與展開史冊皆以同一個視窗中心為基準。 */
+#panel[hidden] { display:none !important; visibility:hidden !important; pointer-events:none !important; }
+#initialCover:not([hidden]) { position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; display:flex !important; align-items:center !important; justify-content:center !important; transform:none !important; margin:0 !important; }
+#initialCover:not([hidden]) > .sg-cover { flex:none !important; margin:0 !important; left:auto !important; top:auto !important; transform:none !important; }
+#panel:not([hidden]):has(> .coverBook) {
+  position:fixed !important;
+  top:50% !important; left:50% !important;
+  right:auto !important; bottom:auto !important;
+  width:min(44vw,calc(78dvh * .72),470px) !important;
+  height:min(78dvh,calc(44vw / .72)) !important;
+  max-width:none !important; max-height:none !important;
+  margin:0 !important; padding:0 !important; border:0 !important;
+  transform:translate(-50%,-50%) !important;
+  background:transparent !important; box-shadow:none !important;
+  overflow:visible !important; display:block !important;
+}
+#panel:not([hidden]) > .coverBook {
+  position:relative !important;
+  left:auto !important; right:auto !important; top:auto !important;
+  transform:none !important;
+  width:100% !important; height:100% !important;
+  max-width:none !important; max-height:none !important;
+  min-height:0 !important; margin:0 !important;
+}
+#panel:not([hidden]):has(> .bookPages) {
+  position:fixed !important;
+  top:50% !important; left:calc(50% - var(--tabw, 60px) / 2) !important;
+  right:auto !important; bottom:auto !important;
+  width:min(calc(100vw - var(--tabw, 60px) - 24px),calc(85dvh * 1.65)) !important;
+  height:min(calc((100vw - var(--tabw, 60px) - 24px) / 1.65),85dvh) !important;
+  max-width:none !important; max-height:none !important;
+  margin:0 !important; padding:0 !important;
+  transform:translate(-50%,-50%) !important;
+  overflow:visible !important;
+}
+@media(max-width:650px) {
+  #panel:not([hidden]):has(> .coverBook) { width:min(72vw,calc(80dvh * .72)) !important;height:min(80dvh,calc(72vw / .72)) !important; }
+}
 </style>
 </head>
 <body>

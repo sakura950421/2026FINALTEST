@@ -4309,3 +4309,26 @@ enter = function(...args) {
   }
   return value;
 };
+
+
+// 僅修正主選單封面在「繼續遊玩」後殘留：不要對其他史冊或對話套用。
+const sgFinalEnter = enter;
+enter = function (...args) {
+  const fromCover = mode === 'menu' && !!P.querySelector(':scope > .coverBook');
+  if (fromCover) {
+    bindingBusy = false;
+    P.getAnimations({subtree:true}).forEach(a => a.cancel());
+    P.classList.remove('bindingPanel','closingPanel');
+    P.replaceChildren();
+    P.hidden = true;
+  }
+  const result = sgFinalEnter.apply(this,args);
+  if (fromCover) {
+    const cover = document.getElementById('initialCover');
+    if (cover) cover.hidden = true;
+    if ((mode === 'map' || mode === 'dialogue') && P.querySelector(':scope > .coverBook')) {
+      P.replaceChildren(); P.hidden = true;
+    }
+  }
+  return result;
+};
