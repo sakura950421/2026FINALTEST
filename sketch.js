@@ -161,7 +161,7 @@ function hintQ(){
   renderBattleHint(b.hintPresentation,true);
 }
 function heal(){if(s.items.heal>0&&battle.hp<2){s.items.heal--;battle.hp++;save();question()}}function answer(k){let b=battle,q=b.qs[b.n],ok=q.opts[k]===q.a;if(ok&&b.n<2)b.soldierCorrect=true;if(!ok)b.hp=Math.max(0,b.hp-(b.n===2?2:1));effect(ok);panel('<h2>'+(ok?'答對！':'答錯')+'</h2><p>'+esc(q.e)+'</p>'+btn('繼續',`nextQ(${ok})`))}function nextQ(ok){let b=battle;if(b.hp<=0||(b.n===2&&(!ok||!b.soldierCorrect))){panel('<h2>挑戰失敗</h2>'+btn('重新閱讀',`story(${b.f},${b.i})`)+(s.items.revive>0?btn('回魂丹','revive()'):'')+btn('返回','backMap()'));return}b.n++;if(b.n>=3){complete();return}b.answered.push(b.n-1);b.ready=false;b.goal=b.enemies[b.n];closeP();}function revive(){s.items.revive--;let {f,i}=battle;save();begin(f,i)}function complete(){let {f,i}=battle,d=D[f][i];if(i===s.p[f]&&rec===null){s.p[f]++;s.points+=10;[d[2],d[3],exchanges[(f===0?0:f===1?8:20)+i][0],exchanges[(f===0?0:f===1?8:20)+i][2]].forEach(n=>{if(!s.unlocked.includes(n))s.unlocked.push(n)});save()}if(!s.ended&&s.p.every((v,j)=>v===D[j].length)){s.ended=true;save();flash(ending);return}dialog(d[1]==='三顧茅廬'?'諸葛亮':'史官',d[1]==='三顧茅廬'?'將軍三次屈尊來訪，亮願出山，共謀天下。':'這段往事已記入史冊。',btn('返回地圖','backMap()'),f)}function ending(){mode='ending';panel('<h1>三國入卷・封底</h1><p>製作者：凃喻婕</p><p>歷史內容：原型摘要，待教材核對</p><p>配樂：2_23 AM _ しゃろう</p><p>程式繪製暫代美術</p>');setTimeout(()=>panel('<h2>是否繼續遊玩？</h2>'+btn('是','enter()')+btn('否','home()')),4500)}
-function help(first=false){panel('<h2>遊俠操作指南</h2><p>WASD／方向鍵或手機搖桿：移動。點擊土地：前往指定位置。</p><p>左鍵拖曳：旋轉視角及俯角；滾輪：縮放。</p><p>E：與附近人物或主公府互動。走上劇情點：觸發故事或查看缺少條件。</p><p>與NPC交談取得任務箭頭；最多兩位同行人物。</p><p>2D對話：上下鍵選擇，Enter確認。戰鬥：左右鍵移動，接近敵人後答題，答完繼續向前。提示與收藏可用滑鼠操作。</p>'+btn(first?'開始探索／略過':'返回史冊',first?'finishHelp()':"book()"))}function finishHelp(){s.tutorialSeen=true;save();closeP()}function book(t='timeline'){tab=t;let total=D.reduce((a,v)=>a+v.length,0),done=s.p.reduce((a,v)=>a+v,0);let html='<h2>三國史冊</h2>'+['timeline','people','collection','stars','help',...(s.role==='teacher'?['teacher']:[])].map((v,i)=>btn(({timeline:'時間軸',people:'群英錄',collection:'收藏物',stars:'考題收藏',help:'操作說明',teacher:'教師題庫'})[v],`book('${v}')`)).join('')+btn('關閉','closeP()');if(t==='timeline'){let fs=filter.length?filter:[0,1,2];let a=done,b=total;html+=`<p>故事進度 ${a}/${b}</p><progress value="${a}" max="${b}"></progress>`+names.map((n,f)=>btn((filter.includes(f)?'✓ ':'')+n,`toggle(${f})`)).join('')+(rec!==null?btn('返回目前進度','rec=null;backMap()'):'');html+=D.flatMap((ds,f)=>ds.map((d,i)=>({d,f,i}))).sort((a,b)=>a.d[0]-b.d[0]).map(({d,f,i})=>`<div class="entry" style="${fs.includes(f)?'':'visibility:hidden;pointer-events:none'}">${i<s.p[f]?btn(d[0]+'年',`travel(${d[0]},${f})`):d[0]+'年'} ${names[f]} ${i<s.p[f]?btn('✓ '+d[1],`story(${f},${i})`):'🔒 '+d[1]}</div>`).join('')}if(t==='people')html+=btn('解散隊伍','s.follow=[];save();book(\'people\')')+[["曹操","曹丕","曹叡","司馬懿","張郃","許攸","程昱"],["劉備","關羽","張飛","趙雲","諸葛亮","馬謖","劉禪","姜維","甘夫人","劉璋"],["孫堅","孫策","孫權","周瑜","魯肅","黃蓋","呂蒙","陸遜","孫尚香","張昭","劉繇"],["張角","董卓","呂布","袁紹","漢獻帝","孟獲","朱儁"]].map((ns,f)=>`<h3>${names[f]||'其他人物'}</h3><div class="heroGrid">${ns.map(n=>{let ok=s.unlocked.includes(n),memory=ok&&dead(n,year(Math.max(0,s.f)));return `<div class="heroCard ${ok?'':'lockedHero'}"><div class="heroPortrait" data-name="${n}" data-f="${f}"></div><b>${n}</b><small>${ok?(memory?'回憶人物':s.follow.includes(n)?'同行中':'已解鎖'):'🔒 未解鎖'}</small>${ok&&(s.invited.includes(n)||memory)?btn(s.follow.includes(n)?'取消跟隨':'跟隨',`follow('${n}')`):''}</div>`}).join('')}</div>`).join('');if(t==='collection')html+=relicAlbum();if(t==='knowledge')html+=knowledgeAlbum();if(t==='stars')html+=btn('隨機複習','startReview()')+s.stars.map((q,i)=>'<div class="entry">'+esc(q.q)+btn('取消收藏',`s.stars.splice(${i},1);save();book('stars')`)+'</div>').join('');if(t==='teacher'&&s.role==='teacher')html+=teacherChapterMarkup();if(t==='help')html+=tutorialPages.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join('');panel('<div class=bookPages><aside>'+html.slice(0,html.indexOf('</h2>')+5)+'</aside><article>'+html.slice(html.indexOf('</h2>')+5)+'</article></div>')}function toggle(f){filter=filter.includes(f)?filter.filter(v=>v!==f):[...filter,f];book()}function travel(y,f){rec=y;s.f=f;hud();closeP();mode='map'}function follow(n){if(s.follow.includes(n))s.follow=s.follow.filter(v=>v!==n);else if(s.follow.length<2)s.follow.push(n);else return alert('最多兩位');save();book('people')}function startReview(){if(!s.stars.length)return alert('尚未收藏題目');review={qs:shuffle(s.stars).slice(0,5),i:0,score:0};reviewQ()}function reviewQ(){let q=review.qs[review.i];if(!q){panel('<h2>複習完成 '+review.score+'/'+review.qs.length+'</h2>'+btn('再次複習','startReview()')+btn('返回','book(\'stars\')'));return}panel('<h2>'+esc(q.q)+'</h2>'+shuffle(q.opts).map(v=>btn(esc(v),`reviewA(${q.opts.indexOf(v)})`)).join(''))}function reviewA(k){let q=review.qs[review.i],ok=q.opts[k]===q.a;playAnswerSound(ok);if(ok)review.score++;review.i++;panel('<h2>'+(ok?'正確':'錯誤')+'</h2><p>'+esc(q.a)+'</p><p>'+esc(q.e)+'</p>'+btn('下一題','reviewQ()'))}
+function help(first=false){panel('<h2>遊俠操作指南</h2><p>WASD／方向鍵或手機搖桿：移動。點擊土地：前往指定位置。</p><p>左鍵拖曳：旋轉視角及俯角；滾輪：縮放。</p><p>E：與附近人物或主公府互動。走上劇情點：觸發故事或查看缺少條件。</p><p>與NPC交談取得任務箭頭；最多兩位同行人物。</p><p>2D對話：上下鍵選擇，Enter確認。戰鬥：左右鍵移動，接近敵人後答題，答完繼續向前。提示與收藏可用滑鼠操作。</p>'+btn(first?'開始探索／略過':'返回史冊',first?'finishHelp()':"book()"))}function finishHelp(){s.tutorialSeen=true;save();closeP()}function book(t='timeline'){tab=t;let total=D.reduce((a,v)=>a+v.length,0),done=s.p.reduce((a,v)=>a+v,0);let html='<h2>三國史冊</h2>'+['timeline','people','collection','stars','help',...(s.role==='teacher'?['teacher']:[])].map((v,i)=>btn(({timeline:'時間軸',people:'群英錄',collection:'收藏物',stars:'考題收藏',help:'操作說明',teacher:'教師題庫'})[v],`book('${v}')`)).join('')+btn('關閉','closeP()');if(t==='timeline'){let fs=filter.length?filter:[0,1,2];let a=done,b=total;html+=`<p>故事進度 ${a}/${b}</p><progress value="${a}" max="${b}"></progress>`+names.map((n,f)=>btn((filter.includes(f)?'✓ ':'')+n,`toggle(${f})`)).join('')+(rec!==null?btn('返回目前進度','rec=null;backMap()'):'');html+=D.flatMap((ds,f)=>ds.map((d,i)=>({d,f,i}))).sort((a,b)=>a.d[0]-b.d[0]).map(({d,f,i})=>`<div class="entry" style="${fs.includes(f)?'':'visibility:hidden;pointer-events:none'}">${i<s.p[f]?btn(d[0]+'年',`travel(${d[0]},${f})`):d[0]+'年'} ${names[f]} ${i<s.p[f]?btn('✓ '+d[1],`story(${f},${i})`):'🔒 '+d[1]}</div>`).join('')}if(t==='people')html+=btn('解散隊伍','s.follow=[];save();book(\'people\')')+[["曹操","曹丕","曹叡","司馬懿","張郃","許攸","程昱"],["劉備","關羽","張飛","趙雲","諸葛亮","馬謖","劉禪","姜維","甘夫人","劉璋"],["孫堅","孫策","孫權","周瑜","魯肅","黃蓋","呂蒙","陸遜","孫尚香","張昭","劉繇"],["張角","董卓","呂布","袁紹","漢獻帝","孟獲","朱儁"]].map((ns,f)=>`<h3>${names[f]||'其他人物'}</h3><div class="heroGrid">${ns.map(n=>{let ok=s.unlocked.includes(n),memory=ok&&dead(n,year(Math.max(0,s.f)));return `<div class="heroCard ${ok?'':'lockedHero'}"><div class="heroPortrait" data-name="${n}" data-f="${f}">${roleAssetPath(n,'普通')?'<img loading="lazy" src="'+roleAssetPath(n,'普通')+'" alt="'+esc(n)+'頭像">':''}</div><b>${n}</b><small>${ok?(memory?'回憶人物':s.follow.includes(n)?'同行中':'已解鎖'):'🔒 未解鎖'}</small>${ok&&(s.invited.includes(n)||memory)?btn(s.follow.includes(n)?'取消跟隨':'跟隨',`follow('${n}')`):''}</div>`}).join('')}</div>`).join('');if(t==='collection')html+=relicAlbum();if(t==='knowledge')html+=knowledgeAlbum();if(t==='stars')html+=btn('隨機複習','startReview()')+s.stars.map((q,i)=>'<div class="entry">'+esc(q.q)+btn('取消收藏',`s.stars.splice(${i},1);save();book('stars')`)+'</div>').join('');if(t==='teacher'&&s.role==='teacher')html+=teacherChapterMarkup();if(t==='help')html+=tutorialPages.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join('');panel('<div class=bookPages><aside>'+html.slice(0,html.indexOf('</h2>')+5)+'</aside><article>'+html.slice(html.indexOf('</h2>')+5)+'</article></div>')}function toggle(f){filter=filter.includes(f)?filter.filter(v=>v!==f):[...filter,f];book()}function travel(y,f){rec=y;s.f=f;hud();closeP();mode='map'}function follow(n){if(s.follow.includes(n))s.follow=s.follow.filter(v=>v!==n);else if(s.follow.length<2)s.follow.push(n);else return alert('最多兩位');save();book('people')}function startReview(){if(!s.stars.length)return alert('尚未收藏題目');review={qs:shuffle(s.stars).slice(0,5),i:0,score:0};reviewQ()}function reviewQ(){let q=review.qs[review.i];if(!q){panel('<h2>複習完成 '+review.score+'/'+review.qs.length+'</h2>'+btn('再次複習','startReview()')+btn('返回','book(\'stars\')'));return}panel('<h2>'+esc(q.q)+'</h2>'+shuffle(q.opts).map(v=>btn(esc(v),`reviewA(${q.opts.indexOf(v)})`)).join(''))}function reviewA(k){let q=review.qs[review.i],ok=q.opts[k]===q.a;playAnswerSound(ok);if(ok)review.score++;review.i++;panel('<h2>'+(ok?'正確':'錯誤')+'</h2><p>'+esc(q.a)+'</p><p>'+esc(q.e)+'</p>'+btn('下一題','reviewQ()'))}
 // 教師題庫依陣營及事件分章，直接編輯四選一題目，不需要懂 JSON。
 // 本機題庫獨立於遊戲存檔，新遊戲與同瀏覽器的學生也能使用新增題目。
 const TEACHER_BANK_KEY='threeBookTeacherQuestionsV1';
@@ -308,10 +308,6 @@ function shop(){panel('<h2>道具商店・'+s.points+'點</h2>'+[['heal','金創
 function interactMap(){if(mode!=='map'||!P.hidden)return false;let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<14).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];if(!p)return false;p.fn();return true;}
 let lastAuto=null;onkeydown=e=>{if(!P.hidden&&(mode==='dialogue'||mode==='battle'||P.classList.contains('compact'))&&['ArrowUp','ArrowDown','Enter'].includes(e.key)){let bs=[...P.querySelectorAll('button:not(:disabled)')];if(bs.length){e.preventDefault();let i=bs.indexOf(document.activeElement);if(e.key==='Enter'){(bs[i]||bs[0]).click()}else bs[(i<0?0:(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length)].focus();return}}keys[e.key.toLowerCase()]=true;if(e.key==='Escape'){if(mode==='battle'||mode==='story')backMap();else if(mode==='map')closeP()};if(e.key.toLowerCase()==='e')interactMap()};onkeyup=e=>keys[e.key.toLowerCase()]=false;c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:angle,p:pitch};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){angle=drag.a-(e.clientX-drag.x)*.005;pitch=Math.max(.35,Math.min(1.5,drag.p-(e.clientY-drag.y)*.004))}};c.onpointerup=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&mode==='map'&&P.hidden){let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/V*2),camera);let v=new THREE.Vector3();if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-regions[region()].position.y),v)&&walk(v.x,v.z))target=v}drag=null};c.onwheel=e=>{dist=Math.max(90,Math.min(520,dist+e.deltaY*.3));e.preventDefault()};let dialogueState=null;function dialog(n,t,buttons,f,court=false,title=''){mode='dialogue';dialogueState={n,f,court,title,text:t};H.hidden=T.hidden=true;panel('<div class="dialogue"><small>'+esc(title|| (court?names[f]+'・主公府':'歷史對話'))+'　｜　教學改編</small><h3>'+esc(n)+'</h3><p>'+esc(t)+'</p>'+'<div class=choices>'+buttons+'</div></div>')}
 let shakeUntil=0;function effect(ok){if(!ok){shakeUntil=performance.now()+550;c.animate([{transform:'translateX(-15px)'},{transform:'translateX(15px)'},{transform:'translateX(-10px)'},{transform:'translateX(0)'}],{duration:550});P.animate([{marginLeft:'-12px'},{marginLeft:'12px'},{marginLeft:'-12px'},{marginLeft:'0px'}],{duration:500});return}for(let i=0;i<55;i++){let e=document.createElement('i');e.className='confetti';e.style.cssText=`left:50%;top:40%;background:${['#ef9eab','#f6d16e','#9bcba0','#9dc4e8'][i%4]};--dx:${(Math.random()-.5)*W}px;--dy:${(Math.random()-.2)*V}px`;document.body.append(e);setTimeout(()=>e.remove(),1200)}}
-function figure(n,x,y,h,f,flip=false){g.save();g.translate(x,y);g.scale((flip?-1:1)*h/180,h/180);let col=colors[f]||'#7899a8';function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}function poly(p,c){g.fillStyle=c;g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill()}rect(-22,-40,15,40,'#39434b');rect(7,-40,15,40,'#39434b');poly([[-32,-105],[32,-105],[42,-35],[-42,-35]],col);poly([[-30,-105],[0,-70],[30,-105],[0,-92]],'#f3e5c7');rect(-40,-91,15,48,col);rect(25,-91,15,48,col);rect(-30,-55,60,8,'#80694c');rect(-24,-151,48,47,'#e6b58e');rect(-27,-160,54,18,'#34313a');rect(-22,-166,44,10,'#34313a');rect(-15,-132,7,4,'#3b3030');rect(10,-132,7,4,'#3b3030');rect(-5,-116,10,2,'#a36c57');if(['曹操','關羽','張飛','劉備','諸葛亮','司馬懿','孫堅'].includes(n))poly([[-17,-117],[17,-117],[n==='關羽'?7:0,n==='關羽'?-65:-95]],'#443632');if(n==='諸葛亮'){rect(-30,-172,60,14,'#e9e4d5');poly([[40,-55],[23,-105],[45,-115],[65,-100]],'#f7f1df')}else if(n==='呂布'){poly([[-15,-160],[-42,-205],[-5,-170],[15,-160],[42,-205],[5,-170]],'#ad514a')}else if(n==='關羽'){rect(48,-125,5,125,'#735b3f');poly([[48,-125],[75,-145],[70,-112],[48,-108]],'#c8d5d5')}else if(n==='張角'){rect(-30,-157,60,12,'#d6b94d')}g.restore()}
-function backdrop(f,offset=0,court=false){g.fillStyle='#d9e4d2';g.fillRect(0,0,W,V);if(court){g.fillStyle='#d5bc91';g.fillRect(0,0,W,V*.73);for(let i=0;i<6;i++){g.fillStyle='#805746';g.fillRect(i*W/5,0,24,V*.73)}g.fillStyle=colors[f];g.fillRect(W*.42,0,W*.16,V*.38);text(names[f],[W*.5,V*.2],'#fff1ca',48)}else{for(let j=0;j<2;j++){g.fillStyle=j?'#829c80':'#aebda8';g.beginPath();g.moveTo(0,V*.73);for(let i=-2;i<W/100+3;i++){let a=i*100-(offset*(j+1)*.2)%100;g.lineTo(a,V*(.48-j*.03)-Math.sin(i*2.1)*V*.13);g.lineTo(a+50,V*.64)}g.lineTo(W,V*.73);g.fill()}for(let i=-1;i<W/160+2;i++){let a=i*160-(offset*.65)%160;g.fillStyle='#79694e';g.fillRect(a,V*.48,10,V*.24);g.fillStyle='#6c906b';g.beginPath();g.ellipse(a+5,V*.48,35,55,0,0,Math.PI*2);g.fill()}}g.fillStyle=court?'#a98a66':'#b5a17b';g.fillRect(0,V*.73,W,V*.27);g.fillStyle='#d3bd94';for(let i=-1;i<W/120+2;i++)g.fillRect(i*120-offset%120,V*.85,65,4)}
-function drawDialogue(){let d=dialogueState;if(!d)return;backdrop(d.f,0,d.court);let me=d.n===s.name;if(d.n==='史官')return;figure(d.n,W*(me?.25:.75),V*.75,Math.min(V*.65,480),d.f,me);}
-function drawBattle(){let b=battle;backdrop(b.f,b.pos);let px=W*.22, floor=V*.72,h=Math.min(V*.26,180);figure(s.name,px,floor,h,b.f);b.enemies.forEach((world,j)=>{let ex=px+world-b.pos;if(ex>-100&&ex<W+100)figure(j===2?D[b.f][b.i][3]:'士兵',ex,floor,h,(b.f+1)%3,true)});text('生命 '+ '♥'.repeat(Math.max(0,b.hp))+'　　敵人 '+(b.n+1)+' / 3',[W/2,65]);if(P.hidden){let gap=Math.max(85,h*.62);if(keys.arrowright||keys.d)b.pos=Math.min(b.goal-gap,b.pos+4);if(keys.arrowleft||keys.a)b.pos=Math.max(0,b.pos-4);if(b.pos>=b.goal-gap&&!b.ready){b.ready=true;question()}}}
 function loop(){requestAnimationFrame(loop);sgTouchSync();if(mode!=='map')clockBox.hidden=true;if(mode==='map'){renderer.domElement.style.zIndex='0';c.style.position='fixed';c.style.zIndex='1';if(P.hidden){let dx=sgTouchAxisX(),dz=sgTouchAxisY();if(dx||dz){target=null;move(x+(dx*Math.cos(angle)+dz*Math.sin(angle))*4.0,z+(dz*Math.cos(angle)-dx*Math.sin(angle))*4.0)}else if(target){let a=target.x-x,b=target.z-z,l=Math.hypot(a,b);if(l<0.15)target=null;else{let ox=x,oz=z,step=Math.min(l,4.0);move(x+a/l*step,z+b/l*step);if(ox===x&&oz===z||l<=4.0)target=null}}}drawMap();let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<9).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];$('hint').textContent=p?(p.label?(sgTouch.enabled?'互動・':'E 查看・')+p.label:(sgTouch.enabled?'互動／站上劇情點':'E 互動／站上劇情點')):(sgTouch.enabled?'搖桿移動・靠近後互動':'WASD 或方向鍵移動・E 互動');if(mode==='map'&&P.hidden&&p?.auto){let k=p.a+','+p.b;if(lastAuto!==k){lastAuto=k;p.fn()}}else if(!p)lastAuto=null}else if(mode==='battle'&&battle){g.save();if(performance.now()<shakeUntil)g.translate(Math.sin(performance.now()/18)*15,0);drawBattle();g.restore();$('hint').textContent='向右移動接近敵人'}else if(mode==='dialogue'){$('hint').textContent='';drawDialogue()}else{$('hint').textContent='';g.fillStyle='#504638';g.fillRect(0,0,W,V)}}const tutorialPages=[['探索','電腦：WASD 或方向鍵移動，點擊土地前往，左鍵拖曳旋轉，滾輪縮放。手機：搖桿移動，拖曳地圖旋轉、雙指縮放。'],['加入陣營','靠近主公府按 E 或點手機的「互動」按鈕，確認進入後與主公對話，選擇加入。跨越國界不會自動加入。'],['同行','加入後主公會邀請同行；與指定 NPC 對話亦可邀請。最多兩人，滿員時選擇替換。史冊群英錄可取消同行或解散隊伍。'],['劇情','與 NPC 交談取得方向，沿箭頭走到劇情點。灰色代表條件不足，站上去才會提示。依序完成事件。'],['戰鬥','左右鍵、A/D 或手機搖桿前進，接近敵人會停下答題。每次兩名小兵與一名首領，共三題。答完繼續前進，不會重複觸發。'],['生命','初始兩點生命。小兵答錯扣一點，首領答錯扣兩點。至少答對一名小兵及首領才能通關；生命歸零即失敗。'],['道具與收藏','遇到不會的題目，可請同行武將指點；沒有同行者時由史官代替。每次挑戰有一次免費提示，錦囊可增加提示次數。金創藥恢復一點，回魂丹可重新挑戰。星號收藏題目，史冊可複習。'],['史冊與存檔','時間軸可重溫已完成故事或穿越年份。三方進度獨立，點數共享。本機自動存檔。']];
 function intro(k){let seq=[[s.name,'……這是哪裡？我剛才不是還在看書嗎？'],['史官','白光散去，書頁化作山河。此乃東漢末年，184年，天下即將迎來黃巾之亂。'],[s.name,'難道我進入了書中的世界？'],['史官','你可作一名遊俠，親歷三方往事。先了解如何行走與交戰，再自行挑選一個陣營前往吧。']];dialog(...seq[k],btn('繼續',k<3?'intro('+(k+1)+')':'tutorial(0)'),1)}
 function tutorial(k){mode='map';let [a,b]=tutorialPages[k];panel('<h2>遊俠指南 '+(k+1)+' / '+tutorialPages.length+'</h2><h3>'+a+'</h3><p>'+b+'</p>'+btn('上一頁','tutorial('+Math.max(0,k-1)+')')+btn(k===tutorialPages.length-1?'開始探索':'下一頁',k===tutorialPages.length-1?'finishHelp()':'tutorial('+(k+1)+')')+btn('跳過','finishHelp()'))}
@@ -394,14 +390,10 @@ document.addEventListener('click',e=>{
 });const oldEffect=effect;effect=function(ok){oldEffect(ok);tone(ok?880:150,.25)};
 const oldHome=home;home=function(){oldHome()};
 T.innerHTML='<button onclick="book()">📖 史冊</button>';
-const oldHud=hud;hud=function(){oldHud();H.innerHTML='<div class="hudFace"><canvas id="face" width="70" height="70"></canvas></div><div>'+esc(s.name)+'<br>'+(names[s.f]||'未加入陣營')+' ・ '+(s.f<0?184:year(s.f))+'年<br>點數 '+s.points+'</div>';let face=$('face'),tmp=document.createElement('canvas');tmp.width=W;tmp.height=V;g.save();g.clearRect(0,0,100,100);figure(s.name,50,170,180,Math.max(0,s.f));face.getContext('2d').drawImage(c,15,0,70,70,0,0,70,70);g.restore()};
 const oldDialog=dialog;dialog=function(n,t,buttons,f,court=false,title=''){oldDialog(n,t,buttons,f,court,title);dialogueState.map=!court&&!title; if(dialogueState.map){H.hidden=T.hidden=false}P.querySelector('small').hidden=!title&&!court;};
-const oldDrawDialogue=drawDialogue;drawDialogue=function(){let d=dialogueState;if(!d)return;if(d.map){drawMap();}else backdrop(d.f,0,d.court);let me=d.n===s.name;let h=Math.min(V*.95,650);g.save();g.beginPath();g.rect(0,0,W,V*.76);g.clip();figure(d.n,W*(me?.25:.75),V*.76+h*.46,h,d.f,me);g.restore()};
 houseIn=function(f){inside=f;mode='map';panel('<div class="dialogue"><p>是否進入'+names[f]+'主公府？</p><div class="choices">'+btn('進入',`flash(()=>court(${f},0))`)+btn('取消','closeP()')+'</div></div>')};
 const oldBook=book;book=function(t='timeline'){oldBook(t);let el=P.querySelector('.bookPages');if(!el)return;let art=el.querySelector('article'),aside=el.querySelector('aside');let tabs={timeline:'時間軸',people:'群英錄',collection:'古物圖鑑',knowledge:'小知識圖鑑',stars:'考題複習',shop:'商店',help:'操作說明',settings:'設定',...(s.role==='teacher'?{teacher:'教師題庫'}:{})};for(let b of [...art.children]){if(b.tagName==='BUTTON'&&([...Object.values(tabs),'考題收藏','關閉'].includes(b.textContent)))b.remove()};aside.innerHTML='<h2>三國史冊</h2><p>山河入卷・群英留名</p><p>魏・蜀・吳</p>'+btn('合上史冊','closeP()');let nav=document.createElement('nav');nav.className='bookTabs';nav.innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${t===k?'active':''}" onclick="book('${k}')">${v}</button>`).join('');el.append(nav);if(t==='timeline'){let entries=[...art.querySelectorAll('.entry')];let line=document.createElement('div');line.className='chronology';entries.forEach((e,i)=>{e.classList.add(i%2?'right':'left');line.append(e)});art.append(line)}if(t==='settings')art.innerHTML='<h2>聲音設定</h2>'+soundUI()+btn('返回主選單','home()');if(t==='shop'){art.innerHTML='<h2>道具商店・'+s.points+'點</h2>'+[['heal','金創藥',5],['revive','回魂丹',12],['hint','錦囊妙計',3]].map(([id,n,p])=>`<p>${n} ${p}點・持有${s.items[id]||0} ${btn('購買',`buy('${id}',${p})`)}</p>`).join('')}};
 shop=function(){book('shop')};
-// 史官具有專屬服飾與卷軸，人物仍是暫代繪圖。
-const oldFigure=figure;figure=function(n,x,y,h,f,flip=false){oldFigure(n,x,y,h,f,flip);if(n==='史官'){g.save();g.translate(x,y);g.scale(h/180,h/180);g.fillStyle='#776044';g.fillRect(-30,-174,60,15);g.fillStyle='#e8d4a2';g.fillRect(24,-96,25,43);g.strokeStyle='#795f40';g.strokeRect(24,-96,25,43);g.restore()}};
 const oldStart=start;start=function(){oldStart()};
 
 // 開場設定書：切換書籤時保留尚未提交的角色資料。
@@ -420,13 +412,11 @@ const originalSetup=setupBook;setupBook=function(t){const old=captureSpread();or
 function checkpoint(){if(mode==='map'||mode==='dialogue'||mode==='battle')save()}
 setInterval(checkpoint,2000);window.addEventListener('pagehide',checkpoint);document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
 const saveHome=home;home=function(){checkpoint();saveHome()};
-const rosterBook=book;book=function(t='timeline'){rosterBook(t);if(t==='people')P.querySelectorAll('.heroPortrait').forEach(el=>{let n=el.dataset.name,f=+el.dataset.f;el.innerHTML=`<svg viewBox="0 0 80 80"><rect width="80" height="80" rx="8" fill="#e7d9ba"/><path d="M8 80L14 58 30 48H50L66 58 72 80" fill="${colors[f]||'#8e8175'}"/><rect x="24" y="19" width="32" height="35" rx="12" fill="#e8bf98"/><path d="M21 34V15H59V34L49 25H30Z" fill="#443a35"/><path d="M29 12H51V21H29Z" fill="#443a35"/><circle cx="33" cy="36" r="2"/><circle cx="47" cy="36" r="2"/>${['關羽','曹操','張飛','劉備','孫權'].includes(n)?'<path d="M30 45L40 50 50 45 46 64 40 69 34 64Z" fill="#443a35"/>':''}${n==='諸葛亮'?'<path d="M57 70L48 53 75 46 70 66Z" fill="#fff6dc"/>':''}</svg>`})};
 const aftermaths=[[["曹操", "各營清點傷者，勿擾村民。"], ["軍士李安", "遵命，已派人尋找失散百姓。"], ["曹操", "黃巾雖敗，天下的亂象卻未止息。"]], [["曹操", "聯軍各懷心思，追擊之事終究難成。"], ["袁紹", "各部尚須整頓，不能一概而論。"], ["曹操", "若不能同心，會盟又有何用？"]], [["漢獻帝", "總算有了安身之所。"], ["曹操", "臣請陛下重建朝廷秩序。"], ["漢獻帝", "但願百姓也能早日安居。"]], [["劉備", "城門已開，呂布被擒。"], ["曹操", "先收束軍隊，處置降兵。"], ["軍士陳平", "城中百姓正在離開積水之處。"]], [["曹操", "烏巢已破，袁軍陣勢大亂。"], ["軍士李安", "各營傳來捷報！"], ["曹操", "北方尚未盡定，不可就此鬆懈。"]], [["程昱", "江上火勢難止，須撤軍。"], ["曹操", "傳令各部退回北方。"], ["軍士李安", "我去通知尚未撤離的部隊。"]], [["漢獻帝", "自此朕不再居帝位。"], ["曹丕", "山陽公的安置，交由有司辦理。"], ["侍從阿福", "臣領命。"]], [["魏軍將士", "蜀營已撤，傳聞諸葛亮病逝。"], ["司馬懿", "先查明軍情，不可輕進。"], ["魏軍將士", "末將這便去傳令。"]], [["張飛", "大哥，從今往後咱們一道走！"], ["關羽", "既有此約，便當彼此扶持。"], ["劉備", "先召集鄉勇，救助受亂事所苦之人。"]], [["張飛", "那呂布終於退了！"], ["關羽", "三弟莫追，先與兄長會合。"], ["劉備", "今日三人合力，方能全身而退。"]], [["關羽", "終於可以與兄長相聚。"], ["劉備", "二弟一路辛苦。"], ["張飛", "回來便好，往後可別再走散了！"]], [["諸葛亮", "將軍三次來訪，亮願出山。"], ["劉備", "有先生相助，備如魚得水。"], ["張飛", "既然大哥如此看重先生，俺便聽先生安排。"]], [["趙雲", "幼主與甘夫人已脫離危地。"], ["劉備", "子龍辛苦，先安置眾人。"], ["軍士阿順", "我去尋找其他失散的隊伍。"]], [["魯肅", "曹軍已退，江上總算稍安。"], ["諸葛亮", "聯軍今日得勝，往後仍須商議荊州之事。"], ["劉備", "先安頓將士與百姓吧。"]], [["劉璋", "我願開城，免再傷百姓。"], ["劉備", "傳令各軍，不得擾民。"], ["軍士阿順", "城門已開，我去傳令。"]], [["蜀軍將士", "荊州已失，退路也被截斷。"], ["關羽", "事至如此，仍須尋找出路。"], ["史官", "關羽終被吳軍擒殺，蜀漢失去了荊州的重要據點。"]], [["劉備", "幼主與國事，便託付先生了。"], ["諸葛亮", "臣必竭力輔佐。"], ["劉禪", "往後還請丞相教導。"]], [["孟獲", "我願與丞相商議地方安定之事。"], ["諸葛亮", "南中安定，方能使百姓休養。"], ["地方使者阿木", "我會將消息帶回各部。"]], [["馬謖", "街亭失守，是我未能遵令。"], ["諸葛亮", "全軍須撤，軍法之事亦不能不處理。"], ["姜維", "我去協助各部撤回。"]], [["姜維", "丞相病勢日重，軍中如何安排？"], ["諸葛亮", "務必顧全將士，依部署撤軍。"], ["史官", "諸葛亮病逝五丈原，蜀軍隨後撤回。"]], [["孫堅", "各部清點人馬，救治傷者。"], ["朱儁", "此次平亂尚有諸多善後之事。"], ["軍士阿海", "我去安置受傷的鄉民。"]], [["黃蓋", "洛陽城中多處已遭焚毀。"], ["孫堅", "先收拾殘局，不可擾民。"], ["軍士阿海", "我去尋找城中倖存的人。"]], [["周瑜", "江東已有立足之地。"], ["孫策", "接下來須安撫地方，整頓兵馬。"], ["軍士阿海", "各部正在等候命令。"]], [["張昭", "請主公主持政務，安定人心。"], ["周瑜", "軍中之事，我願協助。"], ["孫權", "有諸位相助，我定當守住兄長基業。"]], [["黃蓋", "火勢已起，曹軍退走。"], ["周瑜", "各船依令行動，不可亂了陣形。"], ["魯肅", "我去與劉備軍聯絡。"]], [["陸遜", "荊州各地已陸續歸附。"], ["呂蒙", "約束士卒，勿取百姓財物。"], ["軍士阿海", "遵命，我去傳達軍令。"]], [["陸遜", "蜀軍已退，勿輕率深入。"], ["軍士阿海", "各營正在清點人馬。"], ["陸遜", "守住江東要地，才是當務之急。"]], [["陸遜", "今日大典已畢，邊境仍須防守。"], ["孫權", "魏蜀之間的局勢，仍要仔細權衡。"], ["侍從阿福", "臣這便傳達詔令。"]]];
 const mainHeroes=new Set(['曹操','曹丕','曹叡','司馬懿','張郃','許攸','程昱','劉備','關羽','張飛','趙雲','諸葛亮','馬謖','劉禪','姜維','甘夫人','劉璋','孫堅','孫策','孫權','周瑜','魯肅','黃蓋','呂蒙','陸遜','孫尚香','張昭','劉繇','張角','董卓','呂布','袁紹','漢獻帝','孟獲','朱儁']);
 const sceneIndex=(f,i)=>(f===0?0:f===1?8:20)+i;
 let sceneNoticeTimer;
 function sceneNotice(t){let el=document.getElementById('sceneNotice');if(!el){el=document.createElement('div');el.id='sceneNotice';document.body.append(el)}el.textContent=t;clearTimeout(sceneNoticeTimer);sceneNoticeTimer=setTimeout(()=>el.textContent='',3200)}
-const sceneFigure=figure;figure=function(n,x,y,h,f,flip=false){let minor=n!==s.name&&n!=='史官'&&!mainHeroes.has(n);sceneFigure(minor?'路人':n,x,y,h,minor?3:f,flip);if(minor){g.save();g.translate(x,y);g.scale(h/180,h/180);g.fillStyle='#151515';g.fillRect(-23,-136,46,13);g.restore()}};
 const sceneStory=story;story=function(f,i){sceneStory(f,i);sceneNotice('進入史冊・'+D[f][i][1])};
 storyPage=function(f,i,k){let d=D[f][i],idx=sceneIndex(f,i),e=exchanges[idx],r=playerExchanges[idx],title=d[0]+'年・'+d[1];let seq=[['史官',d[0]+'年。'+extraContext[idx]],[e[0],e[1]],[e[2],e[3]],[s.name,r[0]],[e[2],r[1]],[e[0], '原來如此。此事還須仔細斟酌。'],['史官',d[4]]];if(k===3){dialog(s.name,'我望向正在交談的眾人。',btn(r[0],`storyPage(${f},${i},4)`)+btn('繼續聆聽',`storyPage(${f},${i},5)`),f,false,title);return}if(k===4){dialog(s.name,r[0],btn('繼續',`sceneAnswer(${f},${i})`),f,false,title);return}if(k===5){begin(f,i);return}if(k===6){begin(f,i);return}dialog(...seq[k],btn('繼續',`storyPage(${f},${i},${k+1})`)+btn('返回','backMap()'),f,false,title)};
 function sceneAnswer(f,i){let idx=sceneIndex(f,i);dialog(exchanges[idx][2],playerExchanges[idx][1],btn('繼續',`begin(${f},${i})`),f,false,D[f][i][0]+'年・'+D[f][i][1])}
@@ -528,13 +518,12 @@ function openNewBook(){if(bindingBusy||openingBusy)return;const markup=menuMarku
 newGame=function(){if(bindingBusy||openingBusy)return;if(hasSave())askNew();else openNewBook()};
 const responsiveHome=home;home=function(){if(bindingBusy||openingBusy)return;const spread=P.querySelector('.setupPages');if(spread&&!P.hidden){bindingMotion(spread,false,responsiveHome,menuMarkup());return}responsiveHome()};
 // Draw the speaker in the actual space above the dialogue box.
-drawDialogue=function(){const d=dialogueState;if(!d)return;if(d.map)drawMap();else backdrop(d.f,0,d.court);const me=d.n===s.name;const bottom=Math.max(0,Math.min(V,P.getBoundingClientRect().top));const h=Math.min(bottom*1.1,W*.72,650);g.save();g.beginPath();g.rect(0,0,W,bottom);g.clip();figure(d.n,W*(me?.25:.75),bottom+h*.38,h,d.f,me);g.restore()};
 
 
 // ============================================================
 // 三國入卷：場景背景整合（與主程式同層的 backgrounds/ 資料夾）
 // 不接管 3D 大地圖；僅在既有劇情對話與橫向戰鬥畫面繪製背景。
-// 加載失敗時退回原始繪製，避免素材遺失而中斷遊戲。
+// 僅繪製正式 PNG；讀取中或缺檔不再退回原本的幾何背景。
 // ============================================================
 const BG_BASE = 'backgrounds/';
 const BG_PATHS = Object.freeze({
@@ -590,8 +579,7 @@ function bgScroll(img,pos){
     g.drawImage(img,Math.floor(x),0,Math.ceil(dw)+1,V);
   }
 }
-const bgOriginalBackdrop=backdrop;
-backdrop=function(f,offset=0,court=false){
+function backdrop(f,offset=0,court=false){
   // 邏輯維持原狀；依畫面狀態從獨立素材庫讀取。
   const key=(mode==='battle'&&battle)
     ? bgBattleKey(battle)
@@ -604,7 +592,8 @@ backdrop=function(f,offset=0,court=false){
       else bgCover(entry.img);
     }finally{g.restore()}
   }else{
-    bgOriginalBackdrop(f,offset,court);
+    // 只有純色底板，絕不繪製舊版樹木、山景或宮殿。
+    g.fillStyle='#332d25';g.fillRect(0,0,W,V);
   }
 };
 
@@ -819,7 +808,7 @@ function drawBattlePartyMember(b,member,sx,floor,h,index,isPlayer,moving){
     g.fillStyle='#fff9e5';g.fillText(member.name,sx,labelY);g.restore();
   }
 }
-drawBattle=function(){
+function drawBattle(){
   const b=battle;
   if(!b)return;
   // 底部答題欄實際佔據的高度不是覆蓋層：Canvas 僅在它上方繪製戰場。
@@ -1104,7 +1093,7 @@ function roleImage(n,file){
   if(!roleImageCache.has(path)){
     const img=new Image();
     roleImageCache.set(path,img);
-    img.onerror=()=>roleImageMissing.add(path);
+    img.onerror=()=>{roleImageMissing.add(path);console.warn('角色素材無法載入：'+path);};
     img.src=path;
   }
   const img=roleImageCache.get(path);
@@ -1124,7 +1113,7 @@ function drawGamePortrait(n,positionX,baseline,limitH,text){
   const entry=GAME_CHARACTER_MANIFEST[roleAssetName(n)];
   if(!entry)return false;
   const actualFile=entry.faces.includes(p)?p:'普通';
-  const img=roleImage(n,actualFile);
+  const img=roleImage(n,actualFile)||(actualFile!=='普通'?roleImage(n,'普通'):null);
   if(!img)return false;
   const w=Math.min(limitH,Math.max(120,W*.46));
   const h=w;
@@ -1146,17 +1135,47 @@ function drawGamePortrait(n,positionX,baseline,limitH,text){
   g.restore();
   return true;
 }
+// 只有半身像的歷史人物仍可同行：使用自己的正式立繪，而非舊幾何人偶。
+function drawBattlePortrait(n,x,y,h,flip){
+  const img=roleImage(n,'普通');
+  if(!img || !img.naturalWidth || !img.naturalHeight)return false;
+  const height=h*.95,width=height*img.naturalWidth/img.naturalHeight;
+  g.save();
+  g.imageSmoothingEnabled=false;
+  g.translate(x,y);
+  if(flip)g.scale(-1,1);
+  g.drawImage(img,-width/2,-height,width,height);
+  g.restore();
+  return true;
+}
 function drawGameSprite(n,x,y,h,flip=false,action='idle'){
   const entry=GAME_CHARACTER_MANIFEST[roleAssetName(n)];
-  if(!entry || !entry.actions.length)return false;
+  if(!entry)return false;
   const requested=roleActionNames[action]||'待機';
   const chosen=entry.actions.includes(requested)?requested:'待機';
-  const img=roleImage(n,chosen);
-  if(!img)return false;
-  const count=roleActionFrames[action] && chosen===requested?roleActionFrames[action]:4;
-  const rate=({idle:230,walk:105,run:95,attack:90,skill:130,hurt:120,death:110,revive:160,victory:160}[action]||220);
-  const clock=(action==='attack'||action==='hurt'||action==='death')&&battle?.partyReaction?.started?Math.max(0,performance.now()-battle.partyReaction.started):performance.now();
-  const frame=(action==='attack'||action==='hurt'||action==='death')?Math.min(count-1,Math.floor(clock/rate)):Math.floor(clock/rate)%count;
+  let img=entry.actions.includes(chosen)?roleImage(n,chosen):null;
+  let activeAction=chosen===requested?action:'idle';
+  // 倒地動畫載入中：讓自己的正式立繪或像素待機圖倒下，而不是冒出方塊人。
+  if(action==='death'&&!img){
+    const elapsed=Math.max(0,performance.now()-(battle?.failedAt??battle?.partyReaction?.started??performance.now()));
+    const fall=Math.min(1,elapsed/450);
+    g.save();
+    try{
+      g.translate(x,y-h*.07);
+      g.rotate((flip?-1:1)*Math.PI/2*fall);
+      return drawGameSprite(n,0,0,h,flip,'idle');
+    }finally{g.restore();}
+  }
+  // 移動／攻擊等動畫尚未就緒，暫時使用同一角色已載入的正式待機圖。
+  if(!img && chosen!=='待機' && entry.actions.includes('待機')){
+    img=roleImage(n,'待機');
+    activeAction='idle';
+  }
+  if(!img)return drawBattlePortrait(n,x,y,h,flip);
+  const count=roleActionFrames[activeAction]||4;
+  const rate=({idle:230,walk:105,run:95,attack:90,skill:130,hurt:120,death:110,revive:160,victory:160}[activeAction]||220);
+  const clock=(activeAction==='attack'||activeAction==='hurt'||activeAction==='death')&&battle?.partyReaction?.started?Math.max(0,performance.now()-battle.partyReaction.started):performance.now();
+  const frame=(activeAction==='attack'||activeAction==='hurt'||activeAction==='death')?Math.min(count-1,Math.floor(clock/rate)):Math.floor(clock/rate)%count;
   const fh=Math.max(42,Number(entry.bodyHeight)||110);
   const scale=Math.max(.28,Math.min(3.6,h*.91/fh));
   const srcX=frame*192;
@@ -1164,36 +1183,21 @@ function drawGameSprite(n,x,y,h,flip=false,action='idle'){
   g.save();
   g.imageSmoothingEnabled=false;
   if(flip){g.translate(x,0);g.scale(-1,1);x=0;}
-  // 所有幀依身體底部對齊世界座標：不隨動作切換而改變地面位置。
   g.drawImage(img,srcX,0,192,160,x-96*scale,y-bottom*scale,192*scale,160*scale);
   g.restore();
   return true;
 }
-
-// 場景舊版使用方塊人物；有對應全身圖時改由正式動作素材取代。
-const figureBeforeCharacters=figure;
-figure=function(n,x,y,h,f,flip=false){
-  if(!drawGameSprite(n,x,y,h,flip,roleDrawAction))figureBeforeCharacters(n,x,y,h,f,flip);
-};
+// 場景舊版使用方塊人物：已完全移除該備援繪製。
+function figure(n,x,y,h,f,flip=false){
+  return drawGameSprite(n,x,y,h,flip,roleDrawAction);
+}
 
 // 同行者、玩家共用同一套站位；只替換畫面，不變更碰撞或移動邏輯。
 const drawPartyBeforeCharacters=drawBattlePartyMember;
 drawBattlePartyMember=function(b,member,sx,floor,h,index,isPlayer,moving){
   if(isPlayer&&b.failedAt!=null){
     const flip=b.walkFacing===-1;
-    if(!drawGameSprite(member.name,sx,floor,h,flip,'death')){
-      // 極少數圖片未載入的情況：原有角色繪製也能呈現倒地，並維持腳下位置。
-      const elapsed=Math.max(0,performance.now()-b.failedAt);
-      const fall=Math.min(1,elapsed/450);
-      const previousAction=roleDrawAction;
-      roleDrawAction='idle';
-      g.save();
-      try{
-        g.translate(sx,floor-h*.07);
-        g.rotate((flip?-1:1)*Math.PI/2*fall);
-        figure(member.name,0,0,h,b.f,flip);
-      }finally{g.restore();roleDrawAction=previousAction;}
-    }
+    drawGameSprite(member.name,sx,floor,h,flip,'death');
     return;
   }
   const r=b.partyReaction;
@@ -1208,8 +1212,8 @@ drawBattlePartyMember=function(b,member,sx,floor,h,index,isPlayer,moving){
 for(const role of ['史官','普通配角','短髮裙袍','長髮裙袍','短髮束袖','長髮束袖']){
   for(const face of ['普通','疑惑','開心','驚訝','難過','嚴肅'])roleImage(role,face);
 }
-// 對話：依照講話者載入六種表情半身像；沒有對話素材才用原有方塊角色。
-drawDialogue=function(){
+// 對話只使用正式半身像；任何載入狀態都不會畫出舊方塊角色。
+function drawDialogue(){
   const d=dialogueState;
   if(!d)return;
   if(d.map)drawMap();else backdrop(d.f,0,d.court);
@@ -1220,9 +1224,7 @@ drawDialogue=function(){
   const height=Math.max(80,Math.min(bottom*.93,W*.43,465));
   g.save();g.beginPath();g.rect(0,0,W,bottom);g.clip();
   // 無專屬 PNG 的角色沿用「普通配角」；載入失敗時不可再顯示方塊人物。
-  if(!drawGamePortrait(d.n,x,bottom,height,d.text) && !GAME_CHARACTER_MANIFEST[roleAssetName(d.n)]){
-    drawGamePortrait('普通配角',x,bottom,height,d.text);
-  }
+  drawGamePortrait(d.n,x,bottom,height,d.text);
   g.restore();
 };
 
@@ -1233,31 +1235,31 @@ hud=function(){
   H.innerHTML='<div class="hudFace">'+(file?'<img src="'+file+'" alt="玩家角色外觀">':'')+'</div><div>'+esc(s.name)+'<br>'+(names[s.f]||'未加入陣營')+' ・ '+(s.f<0?184:year(s.f))+'年<br>點數 '+s.points+'</div>';
 };
 
-// 原有群英錄已會顯示解鎖、同行與回憶狀態；將其中的臨時SVG頭像換成角色半身像。
-const bookBeforeCharacters=book;
-book=function(t='timeline'){
-  bookBeforeCharacters(t);
-  if(t!=='people')return;
-  P.querySelectorAll('.heroPortrait[data-name]').forEach(el=>{
-    const name=el.dataset.name;
-    const file=roleAssetPath(name,'普通');
-    if(file)el.innerHTML='<img loading="lazy" src="'+file+'" alt="'+esc(name)+'頭像">';
-  });
+// 先載入本章會用到的正式素材，而非一次下載全部角色圖集。
+function warmRole(n,withActions=false){
+  roleImage(n,'普通');
+  if(withActions){
+    for(const action of ['待機','行走','攻擊','受傷','死亡','勝利']){
+      roleImage(n,action);
+    }
+  }
+}
+function warmBattleRoles(f,i){
+  for(const n of new Set([s.name,...(Array.isArray(s.follow)?s.follow:[]),'士兵',D[f]?.[i]?.[3]].filter(Boolean))){
+    warmRole(n,true);
+  }
+}
+warmRole(s.name,true);
+const portraitDialog=dialog;
+dialog=function(n,t,buttons,f,court=false,title=''){
+  warmRole(n);
+  roleImage(n,rolePortraitFile(t));
+  portraitDialog(n,t,buttons,f,court,title);
 };
-
-// 角色按需載入，不預先下載全部507張；提前準備玩家及本輪可能登場的武將。
-function warmRole(n){roleImage(n,'普通');roleImage(n,'待機');roleImage(n,'行走');}
-warmRole(s.name);
 const beginBeforeCharacters=begin;
 begin=function(f,i){
+  warmBattleRoles(f,i);
   beginBeforeCharacters(f,i);
-  warmRole(s.name);
-  if(battle){
-    battle.party.forEach(p=>warmRole(p.name));
-    warmRole(D[f][i][3]);
-    warmRole('普通配角');
-    if(!battle.party.length)roleImage('史官','普通');
-  }
 };
 // ==================== v093整合結束 ====================
 
@@ -4638,6 +4640,7 @@ const EVENT_ADDITIONAL_DIALOGUES = [
 ];
 const previousEventStoryPage=storyPage;
 storyPage=function(f,i,k){
+  if(k===0)warmBattleRoles(f,i);
   const idx=sceneIndex(f,i),d=D[f][i],row=EVENT_ADDITIONAL_DIALOGUES[idx];
   const title=d[0]+'年・'+d[1];
   if(row && k===8) return dialog(row[0],row[1],btn('繼續',`storyPage(${f},${i},9)`),f,false,title);

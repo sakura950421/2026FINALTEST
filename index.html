@@ -263,7 +263,7 @@ try {
   const THREE=await import('three');window.THREE=THREE;
   await loadScript('./characters/character_manifest.js');
   await loadQuestionCsv();
-  await loadScript('./sketch.js?v=20261224-mobile-overlay-fix');
+  await loadScript('./sketch.js?v=20261224-sprite-only');
   if(!finishGameBoot()){
     /* 若程式載入成功但尚未建立封面，嘗試呼叫首頁。 */
     if(typeof window.home === "function") window.home();
