@@ -2,7 +2,81 @@
 const $=id=>document.getElementById(id),c=$('c'),g=c.getContext('2d'),P=$('panel'),H=$('hud'),T=$('tools');const names=['魏','蜀','吳'],colors=['#527cae','#589568','#bd6262'];
 // 年份、事件、指定人物、對手、史實摘要、問答型
 const D=[[[184,'黃巾之亂','曹操','張角','東漢末年，張角領導黃巾起事，曹操參與鎮壓。',0],[190,'諸侯討董','曹操','董卓','關東諸侯起兵討伐控制朝廷的董卓。',0],[196,'迎奉漢獻帝','曹操','漢獻帝','曹操迎漢獻帝至許縣，取得政治優勢。',1],[198,'下邳之戰','曹操','呂布','曹操與劉備攻下下邳，呂布被俘。',0],[200,'官渡之戰','曹操','袁紹','曹操在官渡擊敗袁紹。',0],[208,'赤壁之戰','曹操','周瑜','孫劉聯軍在赤壁擊敗曹軍。',0],[220,'曹魏建立','曹丕','漢獻帝','曹丕接受漢獻帝禪讓，建立魏。',1],[234,'五丈原','司馬懿','諸葛亮','諸葛亮北伐，與司馬懿對峙於五丈原，病逝軍中。',0]],[[184,'桃園結義','劉備','關羽','演義描寫劉備、關羽、張飛桃園結義；正史記載三人關係親密。',1],[190,'三英戰呂布','劉備','呂布','三英戰呂布是三國演義的小說情節。',0],[200,'過五關斬六將','關羽','曹操','過五關斬六將是演義情節，正史記載關羽離曹歸劉。',0],[207,'三顧茅廬','劉備','諸葛亮','劉備多次拜訪諸葛亮，邀請他出山。',1],[208,'長坂坡','趙雲','曹操','趙雲在長坂保護劉禪與甘夫人。',0],[208,'赤壁之戰','諸葛亮','曹操','孫劉聯盟抵抗曹操；草船借箭是演義情節。',0],[214,'入主益州','劉備','劉璋','劉備取得益州，建立日後蜀漢的基礎。',0],[219,'荊州之戰','關羽','呂蒙','關羽攻樊城，孫權派呂蒙襲取荊州，關羽敗亡。',0],[223,'夷陵與白帝託孤','劉備','陸遜','劉備在夷陵敗於陸遜，223年託孤諸葛亮。',0],[225,'南征','諸葛亮','孟獲','諸葛亮南征；七擒孟獲的細節有不同史料與演義記述。',0],[228,'街亭之戰','諸葛亮','張郃','馬謖失守街亭，諸葛亮撤軍；空城計為演義情節。',0],[234,'五丈原','諸葛亮','司馬懿','諸葛亮最後一次北伐，病逝五丈原。',0]],[[184,'黃巾之亂','孫堅','張角','孫堅參與平定黃巾起事。',0],[190,'討伐董卓','孫堅','董卓','孫堅參與討董，後攻入洛陽。',0],[195,'經略江東','孫策','劉繇','孫策渡江拓展江東勢力。',0],[200,'孫權繼業','孫權','孫策','孫策去世後，孫權接掌江東。',1],[208,'赤壁之戰','周瑜','曹操','周瑜統率吳軍與劉備聯軍擊敗曹操。',0],[219,'白衣渡江','呂蒙','關羽','呂蒙襲取荊州，關羽敗亡。',0],[222,'夷陵之戰','陸遜','劉備','陸遜擊敗進攻的劉備軍。',0],[229,'孫權稱帝','孫權','孫權','孫權稱帝，建立吳。',1]]];
-const fresh=()=>({name:'遊俠',look:0,role:'student',f:-1,p:[0,0,0],points:0,items:{},col:[],unlocked:[],invited:[],follow:[],stars:[],custom:{},ended:false});let s;try{s=JSON.parse(localStorage.getItem('threeBookV1'))||fresh()}catch{s=fresh()}const save=()=>{s.position={x,z,facing,angle,pitch,dist};s.quest=quest;s.itemPos=itemPos;localStorage.setItem('threeBookV1',JSON.stringify(s));};let mode='menu',x=0,z=0,rec=null,inside=-1,keys={},battle=null,tab='timeline',filter=[],review=null;const esc=v=>String(v).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));const btn=(t,a)=>`<button onclick="${a}">${t}</button>`;function panel(html){P.classList.toggle('compact',mode==='map'&&!html.includes('bookPages')&&!html.includes('遊俠指南'));P.classList.toggle("battlePanel",mode==="battle");P.hidden=false;P.innerHTML=html}function closeP(){P.hidden=true;if(mode==='dialogue'){mode='map';H.hidden=T.hidden=false;}}function hasSave(){try{const v=JSON.parse(localStorage.getItem("threeBookV1"));return !!(v&&typeof v.name==="string"&&Array.isArray(v.p)&&v.p.length===3&&v.p.every(Number.isFinite))}catch{return false}}function home(){mode='menu';H.hidden=T.hidden=true;panel('<div class=coverBook><div class=seal>漢末</div><h1>三國入卷</h1><p>魏・蜀・吳</p><small>一卷史書，三方天下</small><div class=menuActions>'+btn('翻開史書','newGame()')+(hasSave()?btn('繼續遊玩','enter()'):'')+'</div></div>')}function newGame(){if(hasSave()&&(!confirm('開始新遊戲？')||!confirm('確定清除原本遊戲進度？')))return;panel('<h2>選擇身分與外觀</h2><input id="nm" placeholder="名字" maxlength="16"><select id="role"><option value="student">我是學生</option><option value="teacher">我是老師</option></select><select id="look"><option value="0">短髮・裙袍</option><option value="1">長髮・裙袍</option><option value="2">短髮・束袖</option><option value="3">長髮・束袖</option></select>'+btn('翻開書本','start()'))}function start(){s=fresh();s.name=$('nm').value||'遊俠';s.role=$('role').value;s.look=+$('look').value;x=0;z=0;facing=0;angle=.75;pitch=.78;dist=360;quest=null;itemPos={};target=null;save();flash(enter)}function flash(fn){$('flash').style.opacity=1;setTimeout(()=>{fn();$('flash').style.opacity=0},750)}function enter(){if(!localStorage.getItem('threeBookV1')){newGame();return}let pos=s.position;if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.z)&&walk(pos.x,pos.z)){x=pos.x;z=pos.z;facing=pos.facing??0;angle=pos.angle??.75;pitch=pos.pitch??.78;dist=pos.dist??360;}quest=s.quest??null;itemPos=s.itemPos??{};target=null;mode='map';inside=-1;rec=null;battle=null;H.hidden=T.hidden=false;closeP();hud();if(!s.tutorialSeen)intro(0)}function year(f){return rec??D[f][Math.min(s.p[f],D[f].length-1)][0]}function hud(){H.style.background=colors[s.f]||'#777';H.textContent=s.name+'\n'+(names[s.f]||'自由遊俠')+'　'+(s.f<0?'184':year(s.f))+'年'+(rec!==null?'・回憶':'')+'\n點數 '+s.points}function leader(f){let y=year(f);return f===0?(y<220?'曹操':y<227?'曹丕':'曹叡'):f===1?(y<224?'劉備':'劉禪'):y<192?'孫堅':y<200?'孫策':'孫權'}function join(f){H.hidden=T.hidden=false;if(s.f!==f)s.follow=s.follow.filter(n=>dead(n,year(f)));s.f=f;rec=null;quest=null;save();hud();leaderFollow(f)}const deaths={'曹操':220,'曹丕':226,'劉備':223,'關羽':219,'張飛':221,'諸葛亮':234,'孫堅':191,'孫策':200,'周瑜':210,'呂蒙':220,'董卓':192,'呂布':198,'袁紹':202,'張角':184};function dead(n,y){return deaths[n]!==undefined&&y>deaths[n]}function npc(f,i){let d=D[f][i],n=d[2],ok=s.f===f&&i===s.p[f]&&rec===null;dialog(n,ok?'遊俠，下一站是「'+d[1]+'」。'+d[4]+'。可願與我同行？':'你好，遊俠。若想了解'+d[1]+'，我可以指引方向。',(ok?btn('邀請同行',`invite(${f},${i})`):'')+btn('取得任務方向',`guide(${f},${i})`)+btn('離開','closeP()'),f)}function leaderFollow(f){let n=leader(f);dialog(n,s.follow.includes(n)?'我已與你同行。':'遊俠，可願讓我與你同行？',(!s.follow.includes(n)?btn('邀請同行',`chooseFollow(${f},-1)`):'')+btn('離開','closeP()'),f,true)}function invite(f,i){chooseFollow(f,i)}function chooseFollow(f,i,replace=-1){let n=i<0?leader(f):D[f][i][2];if(!s.follow.includes(n)&&s.follow.length>=2&&replace<0){dialog(n,'同行人數已滿，你想與誰暫時分開？',s.follow.map((v,k)=>btn(esc(v),`chooseFollow(${f},${i},${k})`)).join('')+btn('取消','closeP()'),f,i<0);return}if(replace>=0)s.follow.splice(replace,1);if(!s.follow.includes(n))s.follow.push(n);if(!s.invited.includes(n))s.invited.push(n);if(!s.unlocked.includes(n))s.unlocked.push(n);save();guide(f,s.p[f])}
+const fresh=()=>({name:'遊俠',look:0,role:'student',f:-1,p:[0,0,0],points:0,items:{},col:[],unlocked:[],invited:[],follow:[],stars:[],custom:{},ended:false});let s;try{s=JSON.parse(localStorage.getItem('threeBookV1'))||fresh()}catch{s=fresh()}const save=()=>{s.position={x,z,facing,angle,pitch,dist};s.quest=quest;s.itemPos=itemPos;localStorage.setItem('threeBookV1',JSON.stringify(s));};let mode='menu',x=0,z=0,rec=null,inside=-1,keys={},battle=null,tab='timeline',filter=[],review=null;
+// 手機虛擬搖桿：與原有鍵盤共用地圖移動、碰撞和戰鬥邏輯。
+const sgTouch={enabled:matchMedia('(pointer: coarse)').matches||matchMedia('(hover: none) and (any-pointer: coarse)').matches,id:null,x:0,y:0,state:''};
+const sgTouchControls=$('sgTouchControls'),sgTouchStick=$('sgTouchStick'),sgTouchKnob=$('sgTouchKnob'),sgTouchAction=$('sgTouchAction');
+function sgTouchAxisX(){return (keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)||sgTouch.x;}
+function sgTouchAxisY(){return (keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)||sgTouch.y;}
+function sgTouchReset(){
+  const id=sgTouch.id;
+  sgTouch.id=null;sgTouch.x=sgTouch.y=0;
+  if(id!==null&&sgTouchStick?.hasPointerCapture?.(id))sgTouchStick.releasePointerCapture(id);
+  if(sgTouchKnob)sgTouchKnob.style.transform='translate(-50%,-50%)';
+}
+function sgTouchBlocked(){
+  const modal=$('sgDuelModal'),chat=$('sgBody');
+  return !!((modal&&!modal.hidden)||(chat&&!chat.hidden));
+}
+function sgTouchState(){
+  if(!sgTouch.enabled||sgTouchBlocked())return '';
+  if(mode==='map'&&P.hidden)return 'map';
+  if(mode==='battle'&&battle&&!battle.ready&&!P.hidden&&P.querySelector('.battleWaiting'))return 'battle';
+  return '';
+}
+function sgTouchSync(){
+  const state=sgTouchState(),changed=state!==sgTouch.state;
+  if(changed){sgTouchReset();sgTouch.state=state;sgTouchControls.dataset.scene=state;}
+  if(sgTouchControls.hidden!==!state)sgTouchControls.hidden=!state;
+  if(sgTouchAction.hidden!==(state!=='map'))sgTouchAction.hidden=state!=='map';
+  document.body.classList.toggle('sgTouchDevice',sgTouch.enabled);
+  document.body.classList.toggle('sgTouchMap',sgTouch.enabled&&mode==='map');
+  document.body.classList.toggle('sgTouchBattle',sgTouch.enabled&&mode==='battle');
+}
+function sgTouchMove(e){
+  if(sgTouch.id!==e.pointerId)return;
+  const state=sgTouchState();
+  if(!state||state!==sgTouch.state){sgTouchReset();return;}
+  const rect=sgTouchStick.getBoundingClientRect();
+  const radius=Math.max(20,Math.min(rect.width,rect.height)*.34);
+  let dx=(e.clientX-rect.left-rect.width/2)/radius,
+      dy=state==='battle'?0:(e.clientY-rect.top-rect.height/2)/radius;
+  const length=Math.hypot(dx,dy);
+  if(length>1){dx/=length;dy/=length;}
+  // 小幅放手誤差不讓角色繼續走；搖桿越靠邊緣，移動越快。
+  const amount=Math.min(1,length),strength=amount<=.13?0:(amount-.13)/.87;
+  sgTouch.x=length?dx/Math.min(1,length)*strength:0;
+  sgTouch.y=length?dy/Math.min(1,length)*strength:0;
+  sgTouchKnob.style.transform='translate(calc(-50% + '+(dx*radius)+'px),calc(-50% + '+(dy*radius)+'px))';
+}
+function sgTouchInstall(){
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'&&!sgTouch.enabled){sgTouch.enabled=true;sgTouchSync();}
+  },{capture:true,passive:true});
+  sgTouchStick.addEventListener('pointerdown',e=>{
+    if(sgTouch.id!==null||!sgTouchState()||(e.pointerType==='mouse'&&e.button!==0))return;
+    e.preventDefault();e.stopPropagation();
+    sgTouch.id=e.pointerId;
+    sgTouchStick.setPointerCapture(e.pointerId);
+    if(mode==='map')target=null;
+    sgTouchMove(e);
+  });
+  sgTouchStick.addEventListener('pointermove',e=>{if(sgTouch.id===e.pointerId){e.preventDefault();sgTouchMove(e);}});
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    sgTouchStick.addEventListener(type,e=>{if(sgTouch.id===e.pointerId)sgTouchReset();});
+  }
+  sgTouchAction.addEventListener('click',()=>{
+    if(sgTouchState()!=='map')return;
+    sgTouchReset();target=null;
+    if(window.SGOnlineBridge?.interactNearbyPlayer?.())return;
+    interactMap();
+  });
+  window.addEventListener('blur',sgTouchReset);
+  window.addEventListener('orientationchange',sgTouchReset);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sgTouchReset();});
+  sgTouchSync();
+}
+const esc=v=>String(v).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));const btn=(t,a)=>`<button onclick="${a}">${t}</button>`;function panel(html){P.classList.toggle('compact',mode==='map'&&!html.includes('bookPages')&&!html.includes('遊俠指南'));P.classList.toggle("battlePanel",mode==="battle");P.hidden=false;P.innerHTML=html}function closeP(){P.hidden=true;if(mode==='dialogue'){mode='map';H.hidden=T.hidden=false;}}function hasSave(){try{const v=JSON.parse(localStorage.getItem("threeBookV1"));return !!(v&&typeof v.name==="string"&&Array.isArray(v.p)&&v.p.length===3&&v.p.every(Number.isFinite))}catch{return false}}function home(){mode='menu';H.hidden=T.hidden=true;panel('<div class=coverBook><div class=seal>漢末</div><h1>三國入卷</h1><p>魏・蜀・吳</p><small>一卷史書，三方天下</small><div class=menuActions>'+btn('翻開史書','newGame()')+(hasSave()?btn('繼續遊玩','enter()'):'')+'</div></div>')}function newGame(){if(hasSave()&&(!confirm('開始新遊戲？')||!confirm('確定清除原本遊戲進度？')))return;panel('<h2>選擇身分與外觀</h2><input id="nm" placeholder="名字" maxlength="16"><select id="role"><option value="student">我是學生</option><option value="teacher">我是老師</option></select><select id="look"><option value="0">短髮・裙袍</option><option value="1">長髮・裙袍</option><option value="2">短髮・束袖</option><option value="3">長髮・束袖</option></select>'+btn('翻開書本','start()'))}function start(){s=fresh();s.name=$('nm').value||'遊俠';s.role=$('role').value;s.look=+$('look').value;x=0;z=0;facing=0;angle=.75;pitch=.78;dist=360;quest=null;itemPos={};target=null;save();flash(enter)}function flash(fn){$('flash').style.opacity=1;setTimeout(()=>{fn();$('flash').style.opacity=0},750)}function enter(){if(!localStorage.getItem('threeBookV1')){newGame();return}let pos=s.position;if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.z)&&walk(pos.x,pos.z)){x=pos.x;z=pos.z;facing=pos.facing??0;angle=pos.angle??.75;pitch=pos.pitch??.78;dist=pos.dist??360;}quest=s.quest??null;itemPos=s.itemPos??{};target=null;mode='map';inside=-1;rec=null;battle=null;H.hidden=T.hidden=false;closeP();hud();if(!s.tutorialSeen)intro(0)}function year(f){return rec??D[f][Math.min(s.p[f],D[f].length-1)][0]}function hud(){H.style.background=colors[s.f]||'#777';H.textContent=s.name+'\n'+(names[s.f]||'自由遊俠')+'　'+(s.f<0?'184':year(s.f))+'年'+(rec!==null?'・回憶':'')+'\n點數 '+s.points}function leader(f){let y=year(f);return f===0?(y<220?'曹操':y<227?'曹丕':'曹叡'):f===1?(y<224?'劉備':'劉禪'):y<192?'孫堅':y<200?'孫策':'孫權'}function join(f){H.hidden=T.hidden=false;if(s.f!==f)s.follow=s.follow.filter(n=>dead(n,year(f)));s.f=f;rec=null;quest=null;save();hud();leaderFollow(f)}const deaths={'曹操':220,'曹丕':226,'劉備':223,'關羽':219,'張飛':221,'諸葛亮':234,'孫堅':191,'孫策':200,'周瑜':210,'呂蒙':220,'董卓':192,'呂布':198,'袁紹':202,'張角':184};function dead(n,y){return deaths[n]!==undefined&&y>deaths[n]}function npc(f,i){let d=D[f][i],n=d[2],ok=s.f===f&&i===s.p[f]&&rec===null;dialog(n,ok?'遊俠，下一站是「'+d[1]+'」。'+d[4]+'。可願與我同行？':'你好，遊俠。若想了解'+d[1]+'，我可以指引方向。',(ok?btn('邀請同行',`invite(${f},${i})`):'')+btn('取得任務方向',`guide(${f},${i})`)+btn('離開','closeP()'),f)}function leaderFollow(f){let n=leader(f);dialog(n,s.follow.includes(n)?'我已與你同行。':'遊俠，可願讓我與你同行？',(!s.follow.includes(n)?btn('邀請同行',`chooseFollow(${f},-1)`):'')+btn('離開','closeP()'),f,true)}function invite(f,i){chooseFollow(f,i)}function chooseFollow(f,i,replace=-1){let n=i<0?leader(f):D[f][i][2];if(!s.follow.includes(n)&&s.follow.length>=2&&replace<0){dialog(n,'同行人數已滿，你想與誰暫時分開？',s.follow.map((v,k)=>btn(esc(v),`chooseFollow(${f},${i},${k})`)).join('')+btn('取消','closeP()'),f,i<0);return}if(replace>=0)s.follow.splice(replace,1);if(!s.follow.includes(n))s.follow.push(n);if(!s.invited.includes(n))s.invited.push(n);if(!s.unlocked.includes(n))s.unlocked.push(n);save();guide(f,s.p[f])}
 // 真正的 Three.js 場景；所有模型由幾何體組合
 let W=0,V=0,scale=1,spots=[];function resize(){W=c.width=innerWidth;V=c.height=innerHeight;if(window.THREE&&typeof renderer!=='undefined'){renderer.setSize(W,V);camera.aspect=W/V;camera.updateProjectionMatrix()}}onresize=resize;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,2000),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;z-index:-1';document.body.prepend(renderer.domElement);c.style.background='transparent';scene.background=new THREE.Color(0xb9dce5);scene.fog=new THREE.Fog(0xb9dce5,350,950);const sun=new THREE.DirectionalLight(0xffe4bc,2.2);sun.position.set(-240,420,180);scene.add(sun,new THREE.HemisphereLight(0xfff4df,0x8aa6a1,2));
@@ -33,7 +107,7 @@ house(q,0,-48,34,25,f);let seed=12345+f*7919;function rand(){seed=(Math.imul(see
 for(let a=-460;a<=460;a+=3)for(let b=-460;b<=460;b+=3){if(!centers.some((_,f)=>land(f,a,b)))continue;let [X,Z]=warp(a,b);let ds=centers.map(([u,v])=>Math.hypot(X-u,Z-v)).sort((u,v)=>u-v);if(ds[1]-ds[0]<2.1)box3(scene,a,.15,b,2.8,.15,2.8,0xe9d8a3).castShadow=false;}
 const water=box3(scene,0,-39,0,1800,2,1800,0x58aeb1);const dynamic=group3(scene);const playerHalo=new THREE.Mesh(new THREE.RingGeometry(5.2,7.6,64),new THREE.MeshBasicMaterial({color:0x48efff,transparent:true,opacity:.96,side:THREE.DoubleSide,depthWrite:false}));scene.add(playerHalo);playerHalo.rotation.x=-Math.PI/2;playerHalo.renderOrder=45;
 const playerHaloInner=new THREE.Mesh(new THREE.RingGeometry(4.4,4.9,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.83,side:THREE.DoubleSide,depthWrite:false}));scene.add(playerHaloInner);playerHaloInner.rotation.x=-Math.PI/2;playerHaloInner.renderOrder=46;let actors=new Map();function avatar(col,look=0){let q=new THREE.Group();ball(q,0,10,0,4.1,0xf0c9a6,1,1.05,.94);ball(q,0,12,-.5,4.25,0x453b38,1,.75,1);if(look%2)ball(q,0,7,-2.8,3,0x453b38,.85,1.8,.65);for(let a of [-1,1]){ball(q,a*1.35,10,3.65,.38,0x393334,1,1.2,.5);ball(q,a*2.9,5,0,1.1,col,.8,2,1);ball(q,a*1.25,1,0,1.05,0x65574b,1,1.4,1.3)}cyl(q,0,4,0,2.2,6,col,look<2?3:2.1);box3(q,0,4,0,4.6,.8,4.5,0xd5b16f);for(let j=0;j<5;j++){let m=ball(q,(j-2)*1.15,12.2,2.8,1.1,0x514039,.8,1.3,.65);m.rotation.z=(j-2)*.16;}for(let a of [-1,1]){ball(q,a*3.8,9.6,0,.65,0xeac09d);ball(q,a*2.9,3.2,.3,.65,0xf0c9a6);box3(q,a*1.25,1.1,.55,1.7,.6,2.1,0x514235);}let lap=box3(q,-.65,6.1,2.05,.65,3.1,.3,0xe7d6b0);lap.rotation.z=-.4;return q}function decorate(q,id){let n=id.replace(/^(follow|[012])/,'');if(id.startsWith('player'))return;let scholar=['諸葛亮','司馬懿','魯肅','馬謖'].includes(n),beard=['關羽','張飛','曹操','劉備','孫權','董卓'].includes(n);if(scholar){box3(q,0,14,0,5,2,4,0x344c50);box3(q,0,16,0,3,3,3,0x344c50);for(let i=0;i<7;i++){let m=ball(q,4+i*.45,7+Math.sin(i*.5)*2,2,.8,0xf5e9d0,.65,2,.4);m.rotation.z=-.7+i*.2;}}else{cyl(q,0,13,0,2.5,2,0x544a42);box3(q,0,14,0,4,.6,4,0xd3af67);if(['呂布','趙雲','張飛','孫策'].includes(n)){for(let i of [-1,1]){let m=ball(q,i*2,16,-1,1,0xa84740,.4,3,.4);m.rotation.z=i*.4;}}}if(beard){ball(q,0,8.3,3.1,1.3,0x3c302b,.85,n==='關羽'?3:1.3,.55);}if(n==='關羽'){let m=cyl(q,4,8,0,.35,17,0x765138);ball(q,4,16,0,1.8,0xb7c4c8,.4,2,1);}if(n==='曹操'||n==='劉備'||n==='孫權')box3(q,0,15,0,6,.6,4,0xe2b75c);}
-function actor(id,a,b,col,look=0){let q=actors.get(id);if(!q){q=avatar(col,look);decorate(q,id);dynamic.add(q);actors.set(id,q)}q.visible=true;q.position.set(a,0,b);return q}function text(t,p,col='#fff',size=15){g.font=`${size}px system-ui`;g.textAlign='center';g.fillStyle=col;g.fillText(t,...p)}function label3(t,a,b,h=15){let v=new THREE.Vector3(a,h,b).project(camera);if(v.z>1)return;let u=(v.x+1)*W/2,w=(1-v.y)*V/2;g.font='13px system-ui';let width=g.measureText(t).width+18;g.fillStyle='#fff8e9e8';g.beginPath();g.roundRect(u-width/2,w-15,width,23,7);g.fill();text(t,[u,w+1],'#51483b',13)}let markers=new Map();function marker(id,a,b,col){let m=markers.get(id);if(!m){m=mesh(dynamic,new THREE.TorusGeometry(5,.65,8,32),col,a,.8,b);m.rotation.x=-Math.PI/2;markers.set(id,m)}m.visible=true;m.material.color.set(col);m.material.emissive.set(col);m.material.emissiveIntensity=.5;return m}let itemPos={},quest=null;const posCache=new Map();function storyPos(f,j){let key=f+":"+j;if(posCache.has(key))return posCache.get(key);let [a,b]=centers[f];for(let k=0;k<80;k++){let t=j*2.399+f*.8+k*.71,r=55+((j*j*17+j*37+k*19)%235),A=a+Math.cos(t)*r,B=b+Math.sin(t)*r;if(land(f,A,B)&&walk(A,B)&&Math.hypot(A-a,B-b+29)>30&&![...posCache.values()].some(p=>Math.hypot(A-p.a,B-p.b)<24)){let p={a:A,b:B};posCache.set(key,p);return p}}return {a,b:b+20}}function guide(f,i){let d=D[f][i];if(!d)return;let [a,b]=centers[f];quest=s.f!==f?{a,b:b-29,title:names[f]+'主公府',f,i,kind:'house'}:!s.follow.includes(d[2])?{title:d[2],f,i,kind:'npc'}:{...storyPos(f,i),title:d[1],f,i,kind:'story'};closeP()}function drawGuide(){if(!quest||rec!==null)return;let q=quest;if(q.kind==='npc'){let spot=spots.find(v=>v.npc===D[q.f][q.i][2]&&v.f===q.f);if(!spot){if(D[q.f][q.i][2]===leader(q.f)){q.a=centers[q.f][0];q.b=centers[q.f][1]-29}else return}else{q.a=spot.a;q.b=spot.b}}if(!Number.isFinite(q.a))return;let d=Math.hypot(q.a-x,q.b-z);if(d<9){quest=null;return}let v=new THREE.Vector3(q.a,3,q.b).project(camera),u=new THREE.Vector3(x,3,z).project(camera);let a=Math.atan2(-(v.y-u.y)*V,(v.x-u.x)*W);let px=W/2,py=V*.78;g.save();g.translate(px,py);g.rotate(a);g.fillStyle='#ffcf58';g.strokeStyle='#775327';g.lineWidth=3;g.beginPath();g.moveTo(32,0);g.lineTo(-12,-15);g.lineTo(-4,0);g.lineTo(-12,15);g.closePath();g.fill();g.stroke();g.restore();g.fillStyle='#fff5db';g.beginPath();g.roundRect(px-125,py+26,250,30,9);g.fill();text(q.title+'・'+Math.round(d)+' 步',[px,py+46],'#61452a',14)}function drawMap(){g.clearRect(0,0,W,V);spots=[];relicModels.forEach(q=>q.visible=false);actors.forEach(q=>q.visible=false);markers.forEach(q=>q.visible=false);let active=region(),t=Date.now()/1000;let hour=worldHour();let solar=Math.sin((hour-6)/24*Math.PI*2);let daylight=THREE.MathUtils.smoothstep(solar,-.22,.48);let twilight=Math.max(0,1-Math.abs(solar)*3.6);let dawn=hour<12;let night=1-daylight;sun.intensity=.72+1.35*daylight;sun.color.copy(new THREE.Color('#fff4df')).lerp(new THREE.Color(dawn?'#fff0cf':'#ffdab9'),twilight*.65);scene.children.filter(q=>q.isHemisphereLight).forEach(q=>{q.intensity=1.15+.45*daylight;q.color.copy(new THREE.Color('#aabde9')).lerp(new THREE.Color('#e8f4ff'),daylight)});paintSky(hour);renderer.toneMappingExposure=.95+.05*daylight;regions.forEach((q,f)=>{q.position.y+=( (f===active?9:0)-q.position.y)*.12;q.traverse(m=>{if(m.isMesh){let o=m.userData.original;if(!o)return;let gray=(o.r+o.g+o.b)/3;m.material.color.copy(o);if(f!==active)m.material.color.lerp(new THREE.Color(gray,gray,gray),.9);if(m.userData.windowGlow){m.material.emissive.setHex(0xffa52e);m.material.emissiveIntensity=night*1.65;m.material.color.lerp(new THREE.Color(0xffc66a),night)}}})});let labs=[];centers.forEach(([a,b],f)=>{let h=regions[f].position.y;labs.push([names[f]+'・主公府',a,b-29,28+h]);spots.push({a,b:b-29,fn:()=>houseIn(f)});let i=Math.min(s.p[f],D[f].length-1);let ids=rec!==null?D[f].map((d,j)=>d[0]===rec&&j<s.p[f]?j:-1).filter(j=>j>=0):Array.from({length:D[f].length},(_,j)=>j).filter(j=>j>=Math.max(0,s.p[f]-2)&&j<s.p[f]+3);ids.forEach((j,k)=>{let d=D[f][j],A=storyPos(f,j).a,B=storyPos(f,j).b,done=j<s.p[f],ok=done||(s.f===f&&s.follow.includes(d[2])&&j===s.p[f]&&rec===null);marker(f+'-'+j,A,B,done?0x75c98a:ok?0xffd56e:0x777777).position.y=h+1;labs.push([(done?'✓ ':'')+d[1],A,B,5+h]);spots.push({a:A,b:B,auto:true,fn:()=>{if(ok){quest=null;story(f,j)}else{let reason=s.f!==f?'請先前往主公府加入'+names[f]:j>s.p[f]?'請先完成「'+D[f][s.p[f]][1]+'」':!s.follow.includes(d[2])?'請先邀請'+d[2]+'同行':'請返回目前進度';dialog('史官',reason,btn('取得方向',`guide(${f},${s.p[f]})`)+btn('返回','closeP()'),f)}}})});let d=D[f][i];let roster=[...new Set(D[f].slice(0,i+3).map(v=>v[2]))].filter(n=>!dead(n,year(f))&&!s.follow.includes(n)&&n!==leader(f));roster.forEach((n,k)=>{let pos=storyPos(f,k+19),A=pos.a+5,B=pos.b+12;if(!walk(A,B)||!land(f,A,B)){A=pos.a;B=pos.b;}let w=roam(f,n,A,B,t);A=w.a;B=w.b;let wanderer=actor(f+n,A,B,pal[f],k%2);animateWalker(wanderer,w,h,t);spots.push({a:A,b:B,npc:n,f,fn:()=>n===d[2]?npc(f,i):dialog(n,D[f].find(v=>v[2]===n)[4]+' 接下來可去尋找'+d[2]+'，了解'+d[1]+'。',btn('取得任務方向',`guide(${f},${i})`)+btn('離開','closeP()'),f)})});for(let k=0;k<5;k++){let pos=storyPos(f,35+k),w=roam(f,'路人'+k,pos.a,pos.b,t);let q=actor('civil'+f+'-'+k,w.a,w.b,[0xb19a79,0x829a83,0xb19baf][k%3],k%4);animateWalker(q,w,h,t);spots.push({a:w.a,b:w.b,fn:()=>talkWalker(f,k)})}let item=chooseRelic(f);if(item!==undefined){let id=f+'-'+item;if(!itemPos[id]||!safeRelic(f,...itemPos[id],item)){itemPos[id]=randomRelicSite(f,item)}if(!itemPos[id])return;let [A,B]=itemPos[id];let q=relic(id,item);q.visible=true;q.position.set(A,h+2+Math.sin(t*2)*.5,B);q.rotation.y=t*.5;labs.push([objects[item],A,B,h+12]);spots.push({a:A,b:B,relic:true,label:objects[item],fn:()=>inspectRelic(f,item)})}});playerHalo.position.set(x,regions[active].position.y+1.65,z);playerHaloInner.position.set(x,regions[active].position.y+1.7,z);playerHalo.material.opacity=.82+.14*Math.sin(t*3);let player=actor('player'+s.look,x,z,0x769db1,s.look);player.rotation.y=facing;player.children.forEach((m,k)=>{if(k>=3&&k<=6)m.rotation.x=(k%2?1:-1)*Math.sin(t*10)*((keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright||target)?.35:0)});player.position.y=regions[active].position.y;let moving=keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright||target;player.position.y+=moving?Math.abs(Math.sin(t*9))*.7:0;s.follow.forEach((n,i)=>{let A=x-8-i*9,B=z+7;if(!walk(A,B)){A=x;B=z}let follower=actor('follow'+n,A,B,0xb39a73,i);follower.position.y=player.position.y;follower.rotation.y=facing;labs.push([n,A,B,17+player.position.y])});camera.position.set(x+Math.sin(angle)*dist,dist*pitch,z+Math.cos(angle)*dist);camera.lookAt(x,regions[active].position.y,z);renderer.render(scene,camera);labs.forEach(v=>label3(...v));(window.SGOnlineBridge?.remoteLabels?.()||[]).forEach(v=>label3(v.name,v.x,v.z,v.y));landmarkLabels.forEach(([n,a,b,o,k])=>{if(Math.hypot(a-x,b-z)<100)label3(n,a,b,35+regions[o].position.y);let radius=k===5?29:k===6?18:k===2||k===4?22:10;let dx=x-a,dz=z-b,l=Math.hypot(dx,dz)||1;let A=a+dx/l*(radius+4),B=b+dz/l*(radius+4);if(Math.hypot(dx,dz)<radius+12)spots.push({a:x,b:z,label:n,fn:()=>inspectLandmark(n,k)})});drawGuide();worldOverlay(hour,active,t);}resize();
+function actor(id,a,b,col,look=0){let q=actors.get(id);if(!q){q=avatar(col,look);decorate(q,id);dynamic.add(q);actors.set(id,q)}q.visible=true;q.position.set(a,0,b);return q}function text(t,p,col='#fff',size=15){g.font=`${size}px system-ui`;g.textAlign='center';g.fillStyle=col;g.fillText(t,...p)}function label3(t,a,b,h=15){let v=new THREE.Vector3(a,h,b).project(camera);if(v.z>1)return;let u=(v.x+1)*W/2,w=(1-v.y)*V/2;g.font='13px system-ui';let width=g.measureText(t).width+18;g.fillStyle='#fff8e9e8';g.beginPath();g.roundRect(u-width/2,w-15,width,23,7);g.fill();text(t,[u,w+1],'#51483b',13)}let markers=new Map();function marker(id,a,b,col){let m=markers.get(id);if(!m){m=mesh(dynamic,new THREE.TorusGeometry(5,.65,8,32),col,a,.8,b);m.rotation.x=-Math.PI/2;markers.set(id,m)}m.visible=true;m.material.color.set(col);m.material.emissive.set(col);m.material.emissiveIntensity=.5;return m}let itemPos={},quest=null;const posCache=new Map();function storyPos(f,j){let key=f+":"+j;if(posCache.has(key))return posCache.get(key);let [a,b]=centers[f];for(let k=0;k<80;k++){let t=j*2.399+f*.8+k*.71,r=55+((j*j*17+j*37+k*19)%235),A=a+Math.cos(t)*r,B=b+Math.sin(t)*r;if(land(f,A,B)&&walk(A,B)&&Math.hypot(A-a,B-b+29)>30&&![...posCache.values()].some(p=>Math.hypot(A-p.a,B-p.b)<24)){let p={a:A,b:B};posCache.set(key,p);return p}}return {a,b:b+20}}function guide(f,i){let d=D[f][i];if(!d)return;let [a,b]=centers[f];quest=s.f!==f?{a,b:b-29,title:names[f]+'主公府',f,i,kind:'house'}:!s.follow.includes(d[2])?{title:d[2],f,i,kind:'npc'}:{...storyPos(f,i),title:d[1],f,i,kind:'story'};closeP()}function drawGuide(){if(!quest||rec!==null)return;let q=quest;if(q.kind==='npc'){let spot=spots.find(v=>v.npc===D[q.f][q.i][2]&&v.f===q.f);if(!spot){if(D[q.f][q.i][2]===leader(q.f)){q.a=centers[q.f][0];q.b=centers[q.f][1]-29}else return}else{q.a=spot.a;q.b=spot.b}}if(!Number.isFinite(q.a))return;let d=Math.hypot(q.a-x,q.b-z);if(d<9){quest=null;return}let v=new THREE.Vector3(q.a,3,q.b).project(camera),u=new THREE.Vector3(x,3,z).project(camera);let a=Math.atan2(-(v.y-u.y)*V,(v.x-u.x)*W);let px=W/2,py=V*.78;g.save();g.translate(px,py);g.rotate(a);g.fillStyle='#ffcf58';g.strokeStyle='#775327';g.lineWidth=3;g.beginPath();g.moveTo(32,0);g.lineTo(-12,-15);g.lineTo(-4,0);g.lineTo(-12,15);g.closePath();g.fill();g.stroke();g.restore();g.fillStyle='#fff5db';g.beginPath();g.roundRect(px-125,py+26,250,30,9);g.fill();text(q.title+'・'+Math.round(d)+' 步',[px,py+46],'#61452a',14)}function drawMap(){g.clearRect(0,0,W,V);spots=[];relicModels.forEach(q=>q.visible=false);actors.forEach(q=>q.visible=false);markers.forEach(q=>q.visible=false);let active=region(),t=Date.now()/1000;let hour=worldHour();let solar=Math.sin((hour-6)/24*Math.PI*2);let daylight=THREE.MathUtils.smoothstep(solar,-.22,.48);let twilight=Math.max(0,1-Math.abs(solar)*3.6);let dawn=hour<12;let night=1-daylight;sun.intensity=.72+1.35*daylight;sun.color.copy(new THREE.Color('#fff4df')).lerp(new THREE.Color(dawn?'#fff0cf':'#ffdab9'),twilight*.65);scene.children.filter(q=>q.isHemisphereLight).forEach(q=>{q.intensity=1.15+.45*daylight;q.color.copy(new THREE.Color('#aabde9')).lerp(new THREE.Color('#e8f4ff'),daylight)});paintSky(hour);renderer.toneMappingExposure=.95+.05*daylight;regions.forEach((q,f)=>{q.position.y+=( (f===active?9:0)-q.position.y)*.12;q.traverse(m=>{if(m.isMesh){let o=m.userData.original;if(!o)return;let gray=(o.r+o.g+o.b)/3;m.material.color.copy(o);if(f!==active)m.material.color.lerp(new THREE.Color(gray,gray,gray),.9);if(m.userData.windowGlow){m.material.emissive.setHex(0xffa52e);m.material.emissiveIntensity=night*1.65;m.material.color.lerp(new THREE.Color(0xffc66a),night)}}})});let labs=[];centers.forEach(([a,b],f)=>{let h=regions[f].position.y;labs.push([names[f]+'・主公府',a,b-29,28+h]);spots.push({a,b:b-29,fn:()=>houseIn(f)});let i=Math.min(s.p[f],D[f].length-1);let ids=rec!==null?D[f].map((d,j)=>d[0]===rec&&j<s.p[f]?j:-1).filter(j=>j>=0):Array.from({length:D[f].length},(_,j)=>j).filter(j=>j>=Math.max(0,s.p[f]-2)&&j<s.p[f]+3);ids.forEach((j,k)=>{let d=D[f][j],A=storyPos(f,j).a,B=storyPos(f,j).b,done=j<s.p[f],ok=done||(s.f===f&&s.follow.includes(d[2])&&j===s.p[f]&&rec===null);marker(f+'-'+j,A,B,done?0x75c98a:ok?0xffd56e:0x777777).position.y=h+1;labs.push([(done?'✓ ':'')+d[1],A,B,5+h]);spots.push({a:A,b:B,auto:true,fn:()=>{if(ok){quest=null;story(f,j)}else{let reason=s.f!==f?'請先前往主公府加入'+names[f]:j>s.p[f]?'請先完成「'+D[f][s.p[f]][1]+'」':!s.follow.includes(d[2])?'請先邀請'+d[2]+'同行':'請返回目前進度';dialog('史官',reason,btn('取得方向',`guide(${f},${s.p[f]})`)+btn('返回','closeP()'),f)}}})});let d=D[f][i];let roster=[...new Set(D[f].slice(0,i+3).map(v=>v[2]))].filter(n=>!dead(n,year(f))&&!s.follow.includes(n)&&n!==leader(f));roster.forEach((n,k)=>{let pos=storyPos(f,k+19),A=pos.a+5,B=pos.b+12;if(!walk(A,B)||!land(f,A,B)){A=pos.a;B=pos.b;}let w=roam(f,n,A,B,t);A=w.a;B=w.b;let wanderer=actor(f+n,A,B,pal[f],k%2);animateWalker(wanderer,w,h,t);spots.push({a:A,b:B,npc:n,f,fn:()=>n===d[2]?npc(f,i):dialog(n,D[f].find(v=>v[2]===n)[4]+' 接下來可去尋找'+d[2]+'，了解'+d[1]+'。',btn('取得任務方向',`guide(${f},${i})`)+btn('離開','closeP()'),f)})});for(let k=0;k<5;k++){let pos=storyPos(f,35+k),w=roam(f,'路人'+k,pos.a,pos.b,t);let q=actor('civil'+f+'-'+k,w.a,w.b,[0xb19a79,0x829a83,0xb19baf][k%3],k%4);animateWalker(q,w,h,t);spots.push({a:w.a,b:w.b,fn:()=>talkWalker(f,k)})}let item=chooseRelic(f);if(item!==undefined){let id=f+'-'+item;if(!itemPos[id]||!safeRelic(f,...itemPos[id],item)){itemPos[id]=randomRelicSite(f,item)}if(!itemPos[id])return;let [A,B]=itemPos[id];let q=relic(id,item);q.visible=true;q.position.set(A,h+2+Math.sin(t*2)*.5,B);q.rotation.y=t*.5;labs.push([objects[item],A,B,h+12]);spots.push({a:A,b:B,relic:true,label:objects[item],fn:()=>inspectRelic(f,item)})}});playerHalo.position.set(x,regions[active].position.y+1.65,z);playerHaloInner.position.set(x,regions[active].position.y+1.7,z);playerHalo.material.opacity=.82+.14*Math.sin(t*3);let player=actor('player'+s.look,x,z,0x769db1,s.look);player.rotation.y=facing;player.children.forEach((m,k)=>{if(k>=3&&k<=6)m.rotation.x=(k%2?1:-1)*Math.sin(t*10)*((sgTouchAxisX()||sgTouchAxisY()||target)?.35:0)});player.position.y=regions[active].position.y;let moving=sgTouchAxisX()||sgTouchAxisY()||target;player.position.y+=moving?Math.abs(Math.sin(t*9))*.7:0;s.follow.forEach((n,i)=>{let A=x-8-i*9,B=z+7;if(!walk(A,B)){A=x;B=z}let follower=actor('follow'+n,A,B,0xb39a73,i);follower.position.y=player.position.y;follower.rotation.y=facing;labs.push([n,A,B,17+player.position.y])});camera.position.set(x+Math.sin(angle)*dist,dist*pitch,z+Math.cos(angle)*dist);camera.lookAt(x,regions[active].position.y,z);renderer.render(scene,camera);labs.forEach(v=>label3(...v));(window.SGOnlineBridge?.remoteLabels?.()||[]).forEach(v=>label3(v.name,v.x,v.z,v.y));landmarkLabels.forEach(([n,a,b,o,k])=>{if(Math.hypot(a-x,b-z)<100)label3(n,a,b,35+regions[o].position.y);let radius=k===5?29:k===6?18:k===2||k===4?22:10;let dx=x-a,dz=z-b,l=Math.hypot(dx,dz)||1;let A=a+dx/l*(radius+4),B=b+dz/l*(radius+4);if(Math.hypot(dx,dz)<radius+12)spots.push({a:x,b:z,label:n,fn:()=>inspectLandmark(n,k)})});drawGuide();worldOverlay(hour,active,t);}resize();
 function houseIn(f){inside=f;dialog('史官','是否進入'+names[f]+'主公府？',btn('進入',`flash(()=>court(${f},0))`)+btn('取消','closeP()'),f)}function court(f,k){if(s.f===f){leaderFollow(f);return}let n=leader(f),lines=[[n,['漢室衰微，我欲招攬有志之士。','亂世之中，百姓流離，我願與志同道合之人共扶漢室。','江東之地尚待經營，我需要能共謀大業的人。'][f]],[s.name,'我是一名遊俠，想親眼看看這亂世中的各方選擇。'],[n,'那麼，你可願加入我方，與我們同行？']];dialog(...lines[k],k<2?btn('繼續',`court(${f},${k+1})`):btn('願意加入',`join(${f})`)+btn('容我再考慮','closeP()'),f,true)}const objects=['竹簡','銅錢','陶器','印章','箭鏃','漆器','瓦當','銅鏡','硯台','軍旗'];function collect(f,i){let id=f+'-'+i;if(s.col.includes(id))return;s.col.push(id);s.points+=2;save();hud();dialog('史官','取得'+objects[i]+'，獲得2點。',btn('收下','closeP()'),f)}
 // 題庫：原型題目由事件資料組合，教師可本機修改
 function pool(f,i){let d=D[f][i],id=f+'-'+i;if(s.custom[id])return s.custom[id];let others=D.flat().filter(v=>v[1]!==d[1]);let mk=(q,a,opts)=>({q,a,opts:[...new Set([a,...opts])].slice(0,4),e:d[4]});return [mk('此事件的名稱？',d[1],others.slice(0,3).map(v=>v[1])),mk('此關所標示的年份？',String(d[0]),[String(d[0]-4),String(d[0]+3),String(d[0]+8)]),mk('此關指定同行人物？',d[2],['張角','董卓','孫權','劉備'].filter(v=>v!==d[2])),mk('哪項敘述符合剛才的故事？',d[4],others.slice(0,3).map(v=>v[4])),mk('此故事屬於哪一方視角？',names[f],names),mk('此關對話中的另一位人物？',d[3],['袁紹','張角','曹丕','趙雲'].filter(v=>v!==d[3]))]};const shuffle=a=>a.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);const scripts=[["朝廷徵召兵馬，黃巾軍已在各地起事。", "太平道聚集了許多困苦百姓，不能只看戰場上的勝負。"], ["董卓掌控朝廷，各路諸侯已經集結。", "聯軍各有盤算，討董並不意味天下就能安定。"], ["天子流離，我打算迎他至許縣。", "朝廷有了新的立足之地，我也因此取得政治上的優勢。"], ["呂布據守下邳，我們須與劉備合力。", "城破之後，呂布被俘，徐州局勢再度改變。"], ["袁紹兵力雄厚，官渡一戰不能只靠人數。", "糧草與補給攸關勝負，烏巢失守使袁軍陷入困境。"], ["大軍南下，江東與劉備已經聯手。", "水戰不利，赤壁失敗後，我軍只能北撤。"], ["父親已逝，漢魏之際的權力正在交替。", "漢獻帝禪讓之後，魏正式建立。"], ["蜀軍再次北伐，我軍在五丈原與其相持。", "諸葛亮病逝後，蜀軍撤退，這場對峙也告終。"], ["天下動盪，我與關羽、張飛志趣相投。", "桃園結義是後世小說的描寫，史書則記下我們親密的關係。"], ["諸侯討董，小說中有三人合戰呂布的故事。", "這是演義的精彩場面，不可當成正史記錄。"], ["我雖受曹操厚待，仍決意回到兄長身邊。", "過五關斬六將是小說情節，離曹歸劉則見於史書。"], ["我想請一位有遠見的先生出山。", "諸葛亮提出天下形勢與立足之策，我們有了新的方向。"], ["長坂局勢危急，我須保護幼主與甘夫人。", "史書記載我保護他們脫險，小說另有更戲劇化的描寫。"], ["曹軍南下，唯有與江東聯手才有機會。", "草船借箭是演義情節；孫劉聯軍的勝利則是史實。"], ["益州是我們立足西南的重要根基。", "取得益州後，日後蜀漢的基礎逐漸形成。"], ["我正攻樊城，荊州後方卻面臨威脅。", "呂蒙襲取荊州，我最終兵敗。"], ["夷陵失利，我已退至白帝城。", "我將後事託付諸葛亮，請他輔佐劉禪。"], ["南方局勢尚未安定，我將率軍南征。", "七擒孟獲的細節有不同記載，須區分小說與史料。"], ["街亭關係北伐補給，馬謖卻失守了。", "我不得不撤軍；空城計是演義的情節。"], ["這是我最後一次北伐，魏軍仍與我們相持。", "我病逝五丈原，蜀軍隨後撤回。"], ["黃巾起事，各地官軍正在集結。", "我參與平定起事，日後逐漸建立自己的聲望。"], ["董卓控制朝廷，我將參與討伐。", "我軍後來進入洛陽，但聯軍未能長久合作。"], ["我要渡江，在江東建立立足之地。", "江東勢力逐步擴張，為孫氏基業打下根基。"], ["兄長去世，江東重任如今落在我肩上。", "我須團結舊部，穩住江東局勢。"], ["曹軍勢大，但我軍熟悉水戰。", "與劉備聯軍合作，赤壁一戰改變天下局勢。"], ["關羽正在北攻，我軍將趁機取荊州。", "荊州易手後，孫劉關係也發生重大變化。"], ["劉備率軍東進，我軍須等待合適時機。", "夷陵一戰擊退蜀軍，江東得以保全。"], ["江東基業已穩，我將正式稱帝。", "吳國建立，三國鼎立的格局更加明確。"]];const extraContext=["朝廷派遣皇甫嵩等將領平亂，曹操當時以騎都尉身分參戰。", "聯軍內部缺乏統一指揮，董卓遷都長安。", "迎奉天子並不等於立即建立魏國，漢朝名義仍在。", "下邳之戰後曹操控制徐州，劉備與曹操的合作並未長久。", "許攸來投與烏巢糧草遭襲是戰局的重要轉折。", "曹軍撤退後仍控制北方，並非在此戰中滅亡。", "220年曹操去世，曹丕繼承魏王之位，隨後代漢。", "魏軍採取相持策略，蜀軍遠征的補給亦是重要問題。", "劉備起兵時關羽張飛追隨，三人並無可證實的桃園誓詞。", "史實中孫堅曾與董卓軍交戰，三英合戰則屬小說。", "關羽曾在白馬斬顏良，後來離開曹操回到劉備身邊。", "隆中對著眼荊州與益州，並提出聯合孫權的構想。", "劉備撤離新野後在當陽長坂遭曹軍追擊。", "諸葛亮出使江東，促成共同抗曹；借箭故事不能當作史實。", "劉璋邀劉備入蜀，雙方後來反目，成都於214年投降。", "關羽北攻時後方遭襲，荊州失守使蜀方失去重要基地。", "劉備於221年稱帝，222年夷陵失利，次年病逝。", "南征有助於穩定蜀漢南方，為後續北伐創造條件。", "馬謖違背部署，街亭失守使第一次北伐受挫。", "諸葛亮死後蜀軍撤退，北伐並未消滅魏國。", "孫堅曾隨朱儁參與平定黃巾。", "孫堅攻入洛陽，後來在與劉表勢力交戰時身亡。", "孫策渡江後逐步取得江東郡縣，並非一次戰役完成。", "孫權在張昭與周瑜等人支持下接掌江東。", "周瑜與黃蓋等參與赤壁戰事，火攻是重要環節。", "呂蒙襲取荊州，切斷關羽的後方支援。", "陸遜在夷陵擊敗劉備，之後孫劉關係逐步修復。", "孫權229年稱帝，後遷都建業。"];function story(f,i){storyPage(f,i,0)}const exchanges=[["張角", "百姓困苦，天下何以至此？", "曹操", "朝廷已命我出兵，但平亂之後，百姓仍須安生。"], ["袁紹", "諸侯既已會盟，當如何進兵？", "曹操", "若只議而不進，董卓便有喘息之機。"], ["漢獻帝", "朕輾轉流離，何處可以安身？", "曹操", "請陛下移駕許縣，臣當整頓朝政。"], ["劉備", "下邳尚未攻克，呂布仍在城中。", "曹操", "須設法破城，不能久耗軍糧。"], ["許攸", "袁軍糧草集中於烏巢。", "曹操", "若能截斷其糧道，戰局或可逆轉。"], ["曹操", "北方已定，江南尚未歸服。", "程昱", "水戰非我軍所長，還須慎重。"], ["漢獻帝", "漢室的天下，終究走到了這一步。", "曹丕", "今日受禪，往後便是魏的天下。"], ["司馬懿", "蜀軍遠道而來，不必急於交鋒。", "魏軍將士", "末將明白，當堅守營寨。"], ["關羽", "兄長既有救民之志，我願相隨。", "張飛", "俺也願同往！"], ["張飛", "那呂布勇猛，待我迎戰！", "關羽", "三弟，我來助你。"], ["曹操", "雲長當真要離去？", "關羽", "承蒙厚待，但我與兄長有約。"], ["劉備", "先生可願出山，助我一臂之力？", "諸葛亮", "將軍若欲成事，須先有立足之地。"], ["甘夫人", "孩子尚在亂軍之中！", "趙雲", "夫人莫慌，我必盡力護你們脫險。"], ["魯肅", "曹軍南下，兩家若各自為戰，恐難抵擋。", "諸葛亮", "正因如此，聯盟才有必要。"], ["劉璋", "昔日迎你入蜀，未料今日兵臨成都。", "劉備", "戰事已至此，願城中百姓免受兵禍。"], ["關羽", "樊城戰事未決，後方可有消息？", "蜀軍將士", "荊州傳來急報，吳軍已進。"], ["劉備", "我若不起，幼主便託付於你。", "諸葛亮", "臣當竭力輔佐。"], ["孟獲", "南中各部，未必願意歸服。", "諸葛亮", "若只靠兵威，恐怕難以長久安定。"], ["馬謖", "我願領兵守街亭。", "諸葛亮", "街亭關乎全軍進退，務必謹慎。"], ["姜維", "丞相，軍中糧運仍是難題。", "諸葛亮", "北伐艱難，須顧全將士。"], ["孫堅", "黃巾起事，軍情緊急。", "朱儁", "當整頓部伍，協力進兵。"], ["孫堅", "董卓據守洛陽，諸軍不可遲疑。", "黃蓋", "願隨將軍進兵。"], ["周瑜", "江東各地尚未平定。", "孫策", "我正要在此建立根基。"], ["張昭", "江東不可一日無主。", "孫權", "兄長留下的基業，我當竭力守住。"], ["黃蓋", "曹軍船艦相連，可考慮火攻。", "周瑜", "此計須待時機，方能奏效。"], ["陸遜", "關羽正專注於北方戰事。", "呂蒙", "我軍須隱蔽行動，方有機會取荊州。"], ["吳軍將士", "蜀軍沿江而來，何時出戰？", "陸遜", "先守住要地，待敵軍疲敝。"], ["陸遜", "江東基業至今已有多年。", "孫權", "今日稱帝，往後仍須守住這片土地。"]];
@@ -42,24 +116,237 @@ function storyPage(f,i,k){let d=D[f][i],idx=(f===0?0:f===1?8:20)+i,e=exchanges[i
 function storyReply(f,i,k){let d=D[f][i],idx=(f===0?0:f===1?8:20)+i,e=exchanges[idx],r=playerExchanges[idx];dialog(s.name,r[0],btn('繼續',`storyResponse(${f},${i})`),f,false,d[0]+'年・'+d[1])}
 function storyResponse(f,i){let d=D[f][i],idx=(f===0?0:f===1?8:20)+i;dialog(exchanges[idx][2],playerExchanges[idx][1],btn('繼續',`storyPage(${f},${i},4)`),f,false,d[0]+'年・'+d[1])}
 function backMap(){mode='map';battle=null;H.hidden=T.hidden=false;closeP();hud()}function begin(f,i){battle={f,i,qs:shuffle(pool(f,i)).slice(0,3),n:0,hp:2,hint:1,pos:0,goal:Math.max(240,W*.55),ready:false,enemies:[],answered:[]};battle.enemies=Array.from({length:3},(_,j)=>battle.goal*(j+1));mode='battle';H.hidden=T.hidden=true;closeP();}function question(){let b=battle,q=b.qs[b.n];if(!q)return;let opts=shuffle(q.opts);panel('<div class="lessonCard"><div class="eyebrow">歷史考驗・第'+(b.n+1)+'題　生命 '+ '♥'.repeat(b.hp)+'</div><h2>'+D[b.f][b.i][1]+'</h2><progress max="3" value="'+(b.n+1)+'"></progress><h3>'+esc(q.q)+'</h3><div class="options">'+opts.map(v=>btn(esc(v),`answer(${q.opts.indexOf(v)})`)).join('')+'</div>'+btn('☆ 收藏','star()')+btn('提示','hintQ()')+btn('使用金創藥','heal()')+'<div id=starStatus aria-live=polite></div></div>')}function star(){let q=battle.qs[battle.n];if(!s.stars.some(v=>v.q===q.q&&v.a===q.a))s.stars.push(q);save();$('starStatus').textContent='★ 已收藏'}function hintQ(){if(battle.hint>0)battle.hint--;else if(s.items.hint>0)s.items.hint--;else return alert('沒有提示');save();$('starStatus').textContent='提示：'+battle.qs[battle.n].e}function heal(){if(s.items.heal>0&&battle.hp<2){s.items.heal--;battle.hp++;save();question()}}function answer(k){let b=battle,q=b.qs[b.n],ok=q.opts[k]===q.a;if(ok&&b.n<2)b.soldierCorrect=true;if(!ok)b.hp=Math.max(0,b.hp-(b.n===2?2:1));effect(ok);panel('<h2>'+(ok?'答對！':'答錯')+'</h2><p>'+esc(q.e)+'</p>'+btn('繼續',`nextQ(${ok})`))}function nextQ(ok){let b=battle;if(b.hp<=0||(b.n===2&&(!ok||!b.soldierCorrect))){panel('<h2>挑戰失敗</h2>'+btn('重新閱讀',`story(${b.f},${b.i})`)+(s.items.revive>0?btn('回魂丹','revive()'):'')+btn('返回','backMap()'));return}b.n++;if(b.n>=3){complete();return}b.answered.push(b.n-1);b.ready=false;b.goal=b.enemies[b.n];closeP();}function revive(){s.items.revive--;let {f,i}=battle;save();begin(f,i)}function complete(){let {f,i}=battle,d=D[f][i];if(i===s.p[f]&&rec===null){s.p[f]++;s.points+=10;[d[2],d[3],exchanges[(f===0?0:f===1?8:20)+i][0],exchanges[(f===0?0:f===1?8:20)+i][2]].forEach(n=>{if(!s.unlocked.includes(n))s.unlocked.push(n)});save()}if(!s.ended&&s.p.every((v,j)=>v===D[j].length)){s.ended=true;save();flash(ending);return}dialog(d[1]==='三顧茅廬'?'諸葛亮':'史官',d[1]==='三顧茅廬'?'將軍三次屈尊來訪，亮願出山，共謀天下。':'這段往事已記入史冊。',btn('返回地圖','backMap()'),f)}function ending(){mode='ending';panel('<h1>三國入卷・封底</h1><p>製作者：凃喻婕</p><p>歷史內容：原型摘要，待教材核對</p><p>配樂：2_23 AM _ しゃろう</p><p>程式繪製暫代美術</p>');setTimeout(()=>panel('<h2>是否繼續遊玩？</h2>'+btn('是','enter()')+btn('否','home()')),4500)}
-function help(first=false){panel('<h2>遊俠操作指南</h2><p>WASD／方向鍵：移動。點擊土地：前往指定位置。</p><p>左鍵拖曳：旋轉視角及俯角；滾輪：縮放。</p><p>E：與附近人物或主公府互動。走上劇情點：觸發故事或查看缺少條件。</p><p>與NPC交談取得任務箭頭；最多兩位同行人物。</p><p>2D對話：上下鍵選擇，Enter確認。戰鬥：左右鍵移動，接近敵人後答題，答完繼續向前。提示與收藏可用滑鼠操作。</p>'+btn(first?'開始探索／略過':'返回史冊',first?'finishHelp()':"book()"))}function finishHelp(){s.tutorialSeen=true;save();closeP()}function book(t='timeline'){tab=t;let total=D.reduce((a,v)=>a+v.length,0),done=s.p.reduce((a,v)=>a+v,0);let html='<h2>三國史冊</h2>'+['timeline','people','collection','stars','help',...(s.role==='teacher'?['teacher']:[])].map((v,i)=>btn(({timeline:'時間軸',people:'群英錄',collection:'收藏物',stars:'考題收藏',help:'操作說明',teacher:'教師題庫'})[v],`book('${v}')`)).join('')+btn('關閉','closeP()');if(t==='timeline'){let fs=filter.length?filter:[0,1,2];let a=done,b=total;html+=`<p>故事進度 ${a}/${b}</p><progress value="${a}" max="${b}"></progress>`+names.map((n,f)=>btn((filter.includes(f)?'✓ ':'')+n,`toggle(${f})`)).join('')+(rec!==null?btn('返回目前進度','rec=null;backMap()'):'');html+=D.flatMap((ds,f)=>ds.map((d,i)=>({d,f,i}))).sort((a,b)=>a.d[0]-b.d[0]).map(({d,f,i})=>`<div class="entry" style="${fs.includes(f)?'':'visibility:hidden;pointer-events:none'}">${i<s.p[f]?btn(d[0]+'年',`travel(${d[0]},${f})`):d[0]+'年'} ${names[f]} ${i<s.p[f]?btn('✓ '+d[1],`story(${f},${i})`):'🔒 '+d[1]}</div>`).join('')}if(t==='people')html+=btn('解散隊伍','s.follow=[];save();book(\'people\')')+[["曹操","曹丕","曹叡","司馬懿","張郃","許攸","程昱"],["劉備","關羽","張飛","趙雲","諸葛亮","馬謖","劉禪","姜維","甘夫人","劉璋"],["孫堅","孫策","孫權","周瑜","魯肅","黃蓋","呂蒙","陸遜","孫尚香","張昭","劉繇"],["張角","董卓","呂布","袁紹","漢獻帝","孟獲","朱儁"]].map((ns,f)=>`<h3>${names[f]||'其他人物'}</h3><div class="heroGrid">${ns.map(n=>{let ok=s.unlocked.includes(n),memory=ok&&dead(n,year(Math.max(0,s.f)));return `<div class="heroCard ${ok?'':'lockedHero'}"><div class="heroPortrait" data-name="${n}" data-f="${f}"></div><b>${n}</b><small>${ok?(memory?'回憶人物':s.follow.includes(n)?'同行中':'已解鎖'):'🔒 未解鎖'}</small>${ok&&(s.invited.includes(n)||memory)?btn(s.follow.includes(n)?'取消跟隨':'跟隨',`follow('${n}')`):''}</div>`}).join('')}</div>`).join('');if(t==='collection')html+=relicAlbum();if(t==='knowledge')html+=knowledgeAlbum();if(t==='stars')html+=btn('隨機複習','startReview()')+s.stars.map((q,i)=>'<div class="entry">'+esc(q.q)+btn('取消收藏',`s.stars.splice(${i},1);save();book('stars')`)+'</div>').join('');if(t==='teacher')html+=D.flatMap((ds,f)=>ds.map((d,i)=>btn(names[f]+'・'+d[1],`editQ(${f},${i})`))).join('');if(t==='help')html+=tutorialPages.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join('');panel('<div class=bookPages><aside>'+html.slice(0,html.indexOf('</h2>')+5)+'</aside><article>'+html.slice(html.indexOf('</h2>')+5)+'</article></div>')}function toggle(f){filter=filter.includes(f)?filter.filter(v=>v!==f):[...filter,f];book()}function travel(y,f){rec=y;s.f=f;hud();closeP();mode='map'}function follow(n){if(s.follow.includes(n))s.follow=s.follow.filter(v=>v!==n);else if(s.follow.length<2)s.follow.push(n);else return alert('最多兩位');save();book('people')}function startReview(){if(!s.stars.length)return alert('尚未收藏題目');review={qs:shuffle(s.stars).slice(0,5),i:0,score:0};reviewQ()}function reviewQ(){let q=review.qs[review.i];if(!q){panel('<h2>複習完成 '+review.score+'/'+review.qs.length+'</h2>'+btn('再次複習','startReview()')+btn('返回','book(\'stars\')'));return}panel('<h2>'+esc(q.q)+'</h2>'+shuffle(q.opts).map(v=>btn(esc(v),`reviewA(${q.opts.indexOf(v)})`)).join(''))}function reviewA(k){let q=review.qs[review.i],ok=q.opts[k]===q.a;if(ok)review.score++;review.i++;panel('<h2>'+(ok?'正確':'錯誤')+'</h2><p>'+esc(q.a)+'</p><p>'+esc(q.e)+'</p>'+btn('下一題','reviewQ()'))}function editQ(f,i){let id=f+'-'+i;panel('<h2>本機題庫・'+D[f][i][1]+'</h2><p>JSON 格式：q 題目、a 正解、opts 選項、e 解析。至少三題。</p><textarea id="edit" style="width:100%;height:55vh">'+esc(JSON.stringify(pool(f,i),null,2))+'</textarea>'+btn('儲存',`saveQ(${f},${i})`)+btn('返回',"book('teacher')"))}function saveQ(f,i){try{let a=JSON.parse($('edit').value);if(a.length<3||!a.every(q=>q.q&&Array.isArray(q.opts)&&q.opts.includes(q.a)))throw 0;s.custom[f+'-'+i]=a;save();book('teacher')}catch{alert('格式錯誤或不足三題')}}function shop(){panel('<h2>道具商店・'+s.points+'點</h2>'+[['heal','金創藥',5],['revive','回魂丹',12],['hint','錦囊妙計',3]].map(([id,n,p])=>`<p>${n} ${p}點・持有${s.items[id]||0} ${btn('購買',`buy('${id}',${p})`)}</p>`).join('')+btn('返回','closeP()'))}function buy(id,p){if(s.points<p)return alert('點數不足');s.points-=p;s.items[id]=(s.items[id]||0)+1;save();hud();shop()}
-let lastAuto=null;onkeydown=e=>{if(!P.hidden&&(mode==='dialogue'||mode==='battle'||P.classList.contains('compact'))&&['ArrowUp','ArrowDown','Enter'].includes(e.key)){let bs=[...P.querySelectorAll('button:not(:disabled)')];if(bs.length){e.preventDefault();let i=bs.indexOf(document.activeElement);if(e.key==='Enter'){(bs[i]||bs[0]).click()}else bs[(i<0?0:(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length)].focus();return}}keys[e.key.toLowerCase()]=true;if(e.key==='Escape'){if(mode==='battle'||mode==='story')backMap();else if(mode==='map')closeP()};if(e.key.toLowerCase()==='e'&&mode==='map'&&P.hidden){let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<14).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];if(p)p.fn()}};onkeyup=e=>keys[e.key.toLowerCase()]=false;c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:angle,p:pitch};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){angle=drag.a-(e.clientX-drag.x)*.005;pitch=Math.max(.35,Math.min(1.5,drag.p-(e.clientY-drag.y)*.004))}};c.onpointerup=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&mode==='map'&&P.hidden){let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/V*2),camera);let v=new THREE.Vector3();if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-regions[region()].position.y),v)&&walk(v.x,v.z))target=v}drag=null};c.onwheel=e=>{dist=Math.max(90,Math.min(520,dist+e.deltaY*.3));e.preventDefault()};let dialogueState=null;function dialog(n,t,buttons,f,court=false,title=''){mode='dialogue';dialogueState={n,f,court,title,text:t};H.hidden=T.hidden=true;panel('<div class="dialogue"><small>'+esc(title|| (court?names[f]+'・主公府':'歷史對話'))+'　｜　教學改編</small><h3>'+esc(n)+'</h3><p>'+esc(t)+'</p>'+'<div class=choices>'+buttons+'</div></div>')}
+function help(first=false){panel('<h2>遊俠操作指南</h2><p>WASD／方向鍵或手機搖桿：移動。點擊土地：前往指定位置。</p><p>左鍵拖曳：旋轉視角及俯角；滾輪：縮放。</p><p>E：與附近人物或主公府互動。走上劇情點：觸發故事或查看缺少條件。</p><p>與NPC交談取得任務箭頭；最多兩位同行人物。</p><p>2D對話：上下鍵選擇，Enter確認。戰鬥：左右鍵移動，接近敵人後答題，答完繼續向前。提示與收藏可用滑鼠操作。</p>'+btn(first?'開始探索／略過':'返回史冊',first?'finishHelp()':"book()"))}function finishHelp(){s.tutorialSeen=true;save();closeP()}function book(t='timeline'){tab=t;let total=D.reduce((a,v)=>a+v.length,0),done=s.p.reduce((a,v)=>a+v,0);let html='<h2>三國史冊</h2>'+['timeline','people','collection','stars','help',...(s.role==='teacher'?['teacher']:[])].map((v,i)=>btn(({timeline:'時間軸',people:'群英錄',collection:'收藏物',stars:'考題收藏',help:'操作說明',teacher:'教師題庫'})[v],`book('${v}')`)).join('')+btn('關閉','closeP()');if(t==='timeline'){let fs=filter.length?filter:[0,1,2];let a=done,b=total;html+=`<p>故事進度 ${a}/${b}</p><progress value="${a}" max="${b}"></progress>`+names.map((n,f)=>btn((filter.includes(f)?'✓ ':'')+n,`toggle(${f})`)).join('')+(rec!==null?btn('返回目前進度','rec=null;backMap()'):'');html+=D.flatMap((ds,f)=>ds.map((d,i)=>({d,f,i}))).sort((a,b)=>a.d[0]-b.d[0]).map(({d,f,i})=>`<div class="entry" style="${fs.includes(f)?'':'visibility:hidden;pointer-events:none'}">${i<s.p[f]?btn(d[0]+'年',`travel(${d[0]},${f})`):d[0]+'年'} ${names[f]} ${i<s.p[f]?btn('✓ '+d[1],`story(${f},${i})`):'🔒 '+d[1]}</div>`).join('')}if(t==='people')html+=btn('解散隊伍','s.follow=[];save();book(\'people\')')+[["曹操","曹丕","曹叡","司馬懿","張郃","許攸","程昱"],["劉備","關羽","張飛","趙雲","諸葛亮","馬謖","劉禪","姜維","甘夫人","劉璋"],["孫堅","孫策","孫權","周瑜","魯肅","黃蓋","呂蒙","陸遜","孫尚香","張昭","劉繇"],["張角","董卓","呂布","袁紹","漢獻帝","孟獲","朱儁"]].map((ns,f)=>`<h3>${names[f]||'其他人物'}</h3><div class="heroGrid">${ns.map(n=>{let ok=s.unlocked.includes(n),memory=ok&&dead(n,year(Math.max(0,s.f)));return `<div class="heroCard ${ok?'':'lockedHero'}"><div class="heroPortrait" data-name="${n}" data-f="${f}"></div><b>${n}</b><small>${ok?(memory?'回憶人物':s.follow.includes(n)?'同行中':'已解鎖'):'🔒 未解鎖'}</small>${ok&&(s.invited.includes(n)||memory)?btn(s.follow.includes(n)?'取消跟隨':'跟隨',`follow('${n}')`):''}</div>`}).join('')}</div>`).join('');if(t==='collection')html+=relicAlbum();if(t==='knowledge')html+=knowledgeAlbum();if(t==='stars')html+=btn('隨機複習','startReview()')+s.stars.map((q,i)=>'<div class="entry">'+esc(q.q)+btn('取消收藏',`s.stars.splice(${i},1);save();book('stars')`)+'</div>').join('');if(t==='teacher'&&s.role==='teacher')html+=teacherChapterMarkup();if(t==='help')html+=tutorialPages.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join('');panel('<div class=bookPages><aside>'+html.slice(0,html.indexOf('</h2>')+5)+'</aside><article>'+html.slice(html.indexOf('</h2>')+5)+'</article></div>')}function toggle(f){filter=filter.includes(f)?filter.filter(v=>v!==f):[...filter,f];book()}function travel(y,f){rec=y;s.f=f;hud();closeP();mode='map'}function follow(n){if(s.follow.includes(n))s.follow=s.follow.filter(v=>v!==n);else if(s.follow.length<2)s.follow.push(n);else return alert('最多兩位');save();book('people')}function startReview(){if(!s.stars.length)return alert('尚未收藏題目');review={qs:shuffle(s.stars).slice(0,5),i:0,score:0};reviewQ()}function reviewQ(){let q=review.qs[review.i];if(!q){panel('<h2>複習完成 '+review.score+'/'+review.qs.length+'</h2>'+btn('再次複習','startReview()')+btn('返回','book(\'stars\')'));return}panel('<h2>'+esc(q.q)+'</h2>'+shuffle(q.opts).map(v=>btn(esc(v),`reviewA(${q.opts.indexOf(v)})`)).join(''))}function reviewA(k){let q=review.qs[review.i],ok=q.opts[k]===q.a;playAnswerSound(ok);if(ok)review.score++;review.i++;panel('<h2>'+(ok?'正確':'錯誤')+'</h2><p>'+esc(q.a)+'</p><p>'+esc(q.e)+'</p>'+btn('下一題','reviewQ()'))}
+// 教師題庫依陣營及事件分章，直接編輯四選一題目，不需要懂 JSON。
+// 本機題庫獨立於遊戲存檔，新遊戲與同瀏覽器的學生也能使用新增題目。
+const TEACHER_BANK_KEY='threeBookTeacherQuestionsV1';
+let teacherQuestionOverrides=Object.create(null);
+try{
+  const stored=JSON.parse(localStorage.getItem(TEACHER_BANK_KEY)||'{}');
+  if(stored&&typeof stored==='object'&&!Array.isArray(stored))teacherQuestionOverrides=stored;
+}catch(error){console.warn('無法載入本機教師題庫',error);}
+function teacherCanEdit(f,i){
+  return s.role==='teacher'&&Number.isInteger(f)&&Number.isInteger(i)&&!!D[f]?.[i];
+}
+function teacherChapterMarkup(){
+  if(s.role!=='teacher')return '';
+  const total=D.reduce((n,chapters,f)=>n+chapters.reduce((m,_,i)=>m+pool(f,i).length,0),0);
+  return `<section class="teacherBank"><h2>教師題庫</h2>
+    <p>共 ${D.flat().length} 個事件・${total} 題。選擇陣營與事件，編輯該章節的題庫。</p>
+    <p>修改會儲存在此瀏覽器。若要讓其他裝置使用更新後的題目，請下載 CSV 並替換網站的 <code>data/questions.csv</code>。</p>
+    ${btn('下載目前 CSV 題庫','exportTeacherCsv()')}
+    ${D.map((chapters,f)=>`<section class="teacherFaction"><h3>${names[f]}國</h3>
+      ${chapters.map((d,i)=>`<button type="button" class="teacherChapter" onclick="editQ(${f},${i})"><span>${d[0]}年・${esc(d[1])}</span><small>${pool(f,i).length} 題</small></button>`).join('')}
+    </section>`).join('')}</section>`;
+}
+function teacherRender(f,i,content){
+  if(!teacherCanEdit(f,i)||P.hidden||tab!=='teacher')return false;
+  const spread=P.querySelector('.bookPages');
+  if(!spread)return false;
+  const aside=spread.querySelector('aside'),article=spread.querySelector('article');
+  if(!aside||!article)return false;
+  const d=D[f][i];
+  aside.innerHTML=`<section class="teacherBank"><h2>${names[f]}國</h2><h3>${d[0]}年・${esc(d[1])}</h3>
+    <p>本章共 ${pool(f,i).length} 題，每章至少保留 3 題。闖關時仍從該章題庫抽題。</p>
+    ${btn('返回章節列表',"book('teacher')")}
+    ${btn('下載目前 CSV 題庫','exportTeacherCsv()')}
+    ${btn('合上史冊','closeP()')}
+  </section>`;
+  article.innerHTML=content;
+  aside.scrollTop=0;
+  article.scrollTop=0;
+  return true;
+}
+function editQ(f,i,message=''){
+  if(!teacherCanEdit(f,i))return;
+  const questions=pool(f,i);
+  teacherRender(f,i,`<section class="teacherBank"><h2>${esc(D[f][i][1])}・題目</h2>
+    ${btn('＋ 新增題目',`teacherEditQuestion(${f},${i},-1)`)}
+    ${message?`<p class="teacherNotice" role="status">${esc(message)}</p>`:''}
+    ${questions.map((q,k)=>`<div class="teacherQuestionRow"><strong>${k+1}. ${esc(q.q)}</strong>
+      <p>正解：${esc(q.a)}</p>
+      <div>${btn('編輯',`teacherEditQuestion(${f},${i},${k})`)}
+        <button type="button" ${questions.length<=3?'disabled title="每章至少保留三題"':''} onclick="teacherDeleteQuestion(${f},${i},${k})">刪除</button></div>
+    </div>`).join('')}</section>`);
+}
+function teacherEditQuestion(f,i,k){
+  if(!teacherCanEdit(f,i))return;
+  const questions=pool(f,i);
+  if(!Number.isInteger(k)||k < -1||k >= questions.length)return;
+  const q=k===-1?{q:'',opts:['','','',''],a:'',e:''}:questions[k];
+  const correct=k===-1?-1:q.opts.indexOf(q.a);
+  if(teacherRender(f,i,`<section class="teacherBank"><h2>${k===-1?'新增題目':'編輯第 '+(k+1)+' 題'}</h2>
+    <form class="teacherQuestionForm" onsubmit="saveTeacherQuestion(event,${f},${i},${k})" onkeydown="event.stopPropagation()" onkeyup="event.stopPropagation()">
+      <label for="teacherQuestion">題目</label><textarea id="teacherQuestion" rows="3" required>${esc(q.q)}</textarea>
+      ${['A','B','C','D'].map((letter,j)=>`<label for="teacherOption${j}">選項 ${letter}</label><input type="text" id="teacherOption${j}" value="${esc(q.opts[j]??'')}" required>`).join('')}
+      <label for="teacherCorrect">正確答案</label><select id="teacherCorrect" required><option value="" disabled ${correct<0||correct>3?'selected':''}>請選擇正確選項</option>${['A','B','C','D'].map((letter,j)=>`<option value="${j}" ${correct===j?'selected':''}>${letter}</option>`).join('')}</select>
+      <label for="teacherExplanation">答案解析</label><textarea id="teacherExplanation" rows="3" required>${esc(q.e??'')}</textarea>
+      <p id="teacherError" role="alert"></p>
+      <div class="teacherActions"><button type="submit">儲存題目</button><button type="button" onclick="editQ(${f},${i})">取消</button></div>
+    </form></section>`)){
+    $('teacherQuestion')?.focus({preventScroll:true});
+  }
+}
+function persistTeacherChapter(f,i,questions){
+  if(!teacherCanEdit(f,i)||questions.length<3)return false;
+  const updated={...teacherQuestionOverrides,[f+'-'+i]:questions};
+  try{
+    localStorage.setItem(TEACHER_BANK_KEY,JSON.stringify(updated));
+    teacherQuestionOverrides=updated;
+    return true;
+  }catch(error){
+    console.error('無法儲存教師題庫',error);
+    alert('瀏覽器無法儲存題庫，請確認儲存空間及瀏覽器權限。');
+    return false;
+  }
+}
+function saveTeacherQuestion(event,f,i,k){
+  event.preventDefault();
+  if(!teacherCanEdit(f,i)||P.hidden||tab!=='teacher')return;
+  const questions=pool(f,i).slice();
+  if(!Number.isInteger(k)||k < -1||k >= questions.length)return;
+  const value=id=>$(id)?.value.trim()??'';
+  const q=value('teacherQuestion'),opts=[0,1,2,3].map(j=>value('teacherOption'+j)),e=value('teacherExplanation');
+  const correct=value('teacherCorrect');
+  const error=$('teacherError');
+  if(!q||!e||opts.some(v=>!v)||!/^\d$/.test(correct)||Number(correct)>3){
+    if(error)error.textContent='請完整填寫題目、四個選項、正確答案與解析。';
+    return;
+  }
+  if(new Set(opts).size!==4){
+    if(error)error.textContent='四個選項不可重複。';
+    return;
+  }
+  const question={q,a:opts[Number(correct)],opts,e};
+  if(k===-1)questions.push(question);else questions[k]=question;
+  if(persistTeacherChapter(f,i,questions))editQ(f,i,k===-1?'已新增題目。':'已儲存修改。');
+}
+function teacherDeleteQuestion(f,i,k){
+  if(!teacherCanEdit(f,i)||P.hidden||tab!=='teacher')return;
+  const questions=pool(f,i).slice();
+  if(!Number.isInteger(k)||k<0||k>=questions.length||questions.length<=3)return;
+  if(!confirm('確定刪除這道題目？'))return;
+  questions.splice(k,1);
+  if(persistTeacherChapter(f,i,questions))editQ(f,i,'已刪除題目。');
+}
+function teacherCsvText(){
+  if(s.role!=='teacher')return null;
+  const rows=[['event_id','faction','event','question','option_a','option_b','option_c','option_d','correct_answer','explanation']];
+  for(let f=0;f<D.length;f++){
+    for(let i=0;i<D[f].length;i++){
+      const questions=pool(f,i);
+      if(questions.length<3)throw new Error(names[f]+'・'+D[f][i][1]+' 不足三題');
+      questions.forEach((q,k)=>{
+        if(typeof q.q!=='string'||!q.q.trim()||typeof q.e!=='string'||!q.e.trim()||
+          !Array.isArray(q.opts)||q.opts.length!==4||q.opts.some(v=>typeof v!=='string'||!v.trim())||
+          new Set(q.opts.map(v=>v.trim())).size!==4||!q.opts.includes(q.a)){
+          throw new Error(names[f]+'・'+D[f][i][1]+' 第 '+(k+1)+' 題格式不完整，請先編輯該題');
+        }
+        rows.push([f+'-'+i,names[f],D[f][i][1],q.q,...q.opts,q.a,q.e]);
+      });
+    }
+  }
+  const encode=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  return '\uFEFF'+rows.map(row=>row.map(encode).join(',')).join('\r\n')+'\r\n';
+}
+function exportTeacherCsv(){
+  if(s.role!=='teacher')return;
+  let csv;
+  try{csv=teacherCsvText();}catch(error){alert(error.message);return;}
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;link.download='questions.csv';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function shop(){panel('<h2>道具商店・'+s.points+'點</h2>'+[['heal','金創藥',5],['revive','回魂丹',12],['hint','錦囊妙計',3]].map(([id,n,p])=>`<p>${n} ${p}點・持有${s.items[id]||0} ${btn('購買',`buy('${id}',${p})`)}</p>`).join('')+btn('返回','closeP()'))}function buy(id,p){if(s.points<p)return alert('點數不足');s.points-=p;s.items[id]=(s.items[id]||0)+1;save();hud();shop()}
+function interactMap(){if(mode!=='map'||!P.hidden)return false;let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<14).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];if(!p)return false;p.fn();return true;}
+let lastAuto=null;onkeydown=e=>{if(!P.hidden&&(mode==='dialogue'||mode==='battle'||P.classList.contains('compact'))&&['ArrowUp','ArrowDown','Enter'].includes(e.key)){let bs=[...P.querySelectorAll('button:not(:disabled)')];if(bs.length){e.preventDefault();let i=bs.indexOf(document.activeElement);if(e.key==='Enter'){(bs[i]||bs[0]).click()}else bs[(i<0?0:(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length)].focus();return}}keys[e.key.toLowerCase()]=true;if(e.key==='Escape'){if(mode==='battle'||mode==='story')backMap();else if(mode==='map')closeP()};if(e.key.toLowerCase()==='e')interactMap()};onkeyup=e=>keys[e.key.toLowerCase()]=false;c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:angle,p:pitch};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){angle=drag.a-(e.clientX-drag.x)*.005;pitch=Math.max(.35,Math.min(1.5,drag.p-(e.clientY-drag.y)*.004))}};c.onpointerup=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&mode==='map'&&P.hidden){let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/V*2),camera);let v=new THREE.Vector3();if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-regions[region()].position.y),v)&&walk(v.x,v.z))target=v}drag=null};c.onwheel=e=>{dist=Math.max(90,Math.min(520,dist+e.deltaY*.3));e.preventDefault()};let dialogueState=null;function dialog(n,t,buttons,f,court=false,title=''){mode='dialogue';dialogueState={n,f,court,title,text:t};H.hidden=T.hidden=true;panel('<div class="dialogue"><small>'+esc(title|| (court?names[f]+'・主公府':'歷史對話'))+'　｜　教學改編</small><h3>'+esc(n)+'</h3><p>'+esc(t)+'</p>'+'<div class=choices>'+buttons+'</div></div>')}
 let shakeUntil=0;function effect(ok){if(!ok){shakeUntil=performance.now()+550;c.animate([{transform:'translateX(-15px)'},{transform:'translateX(15px)'},{transform:'translateX(-10px)'},{transform:'translateX(0)'}],{duration:550});P.animate([{marginLeft:'-12px'},{marginLeft:'12px'},{marginLeft:'-12px'},{marginLeft:'0px'}],{duration:500});return}for(let i=0;i<55;i++){let e=document.createElement('i');e.className='confetti';e.style.cssText=`left:50%;top:40%;background:${['#ef9eab','#f6d16e','#9bcba0','#9dc4e8'][i%4]};--dx:${(Math.random()-.5)*W}px;--dy:${(Math.random()-.2)*V}px`;document.body.append(e);setTimeout(()=>e.remove(),1200)}}
 function figure(n,x,y,h,f,flip=false){g.save();g.translate(x,y);g.scale((flip?-1:1)*h/180,h/180);let col=colors[f]||'#7899a8';function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}function poly(p,c){g.fillStyle=c;g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill()}rect(-22,-40,15,40,'#39434b');rect(7,-40,15,40,'#39434b');poly([[-32,-105],[32,-105],[42,-35],[-42,-35]],col);poly([[-30,-105],[0,-70],[30,-105],[0,-92]],'#f3e5c7');rect(-40,-91,15,48,col);rect(25,-91,15,48,col);rect(-30,-55,60,8,'#80694c');rect(-24,-151,48,47,'#e6b58e');rect(-27,-160,54,18,'#34313a');rect(-22,-166,44,10,'#34313a');rect(-15,-132,7,4,'#3b3030');rect(10,-132,7,4,'#3b3030');rect(-5,-116,10,2,'#a36c57');if(['曹操','關羽','張飛','劉備','諸葛亮','司馬懿','孫堅'].includes(n))poly([[-17,-117],[17,-117],[n==='關羽'?7:0,n==='關羽'?-65:-95]],'#443632');if(n==='諸葛亮'){rect(-30,-172,60,14,'#e9e4d5');poly([[40,-55],[23,-105],[45,-115],[65,-100]],'#f7f1df')}else if(n==='呂布'){poly([[-15,-160],[-42,-205],[-5,-170],[15,-160],[42,-205],[5,-170]],'#ad514a')}else if(n==='關羽'){rect(48,-125,5,125,'#735b3f');poly([[48,-125],[75,-145],[70,-112],[48,-108]],'#c8d5d5')}else if(n==='張角'){rect(-30,-157,60,12,'#d6b94d')}g.restore()}
 function backdrop(f,offset=0,court=false){g.fillStyle='#d9e4d2';g.fillRect(0,0,W,V);if(court){g.fillStyle='#d5bc91';g.fillRect(0,0,W,V*.73);for(let i=0;i<6;i++){g.fillStyle='#805746';g.fillRect(i*W/5,0,24,V*.73)}g.fillStyle=colors[f];g.fillRect(W*.42,0,W*.16,V*.38);text(names[f],[W*.5,V*.2],'#fff1ca',48)}else{for(let j=0;j<2;j++){g.fillStyle=j?'#829c80':'#aebda8';g.beginPath();g.moveTo(0,V*.73);for(let i=-2;i<W/100+3;i++){let a=i*100-(offset*(j+1)*.2)%100;g.lineTo(a,V*(.48-j*.03)-Math.sin(i*2.1)*V*.13);g.lineTo(a+50,V*.64)}g.lineTo(W,V*.73);g.fill()}for(let i=-1;i<W/160+2;i++){let a=i*160-(offset*.65)%160;g.fillStyle='#79694e';g.fillRect(a,V*.48,10,V*.24);g.fillStyle='#6c906b';g.beginPath();g.ellipse(a+5,V*.48,35,55,0,0,Math.PI*2);g.fill()}}g.fillStyle=court?'#a98a66':'#b5a17b';g.fillRect(0,V*.73,W,V*.27);g.fillStyle='#d3bd94';for(let i=-1;i<W/120+2;i++)g.fillRect(i*120-offset%120,V*.85,65,4)}
 function drawDialogue(){let d=dialogueState;if(!d)return;backdrop(d.f,0,d.court);let me=d.n===s.name;if(d.n==='史官')return;figure(d.n,W*(me?.25:.75),V*.75,Math.min(V*.65,480),d.f,me);}
 function drawBattle(){let b=battle;backdrop(b.f,b.pos);let px=W*.22, floor=V*.72,h=Math.min(V*.26,180);figure(s.name,px,floor,h,b.f);b.enemies.forEach((world,j)=>{let ex=px+world-b.pos;if(ex>-100&&ex<W+100)figure(j===2?D[b.f][b.i][3]:'士兵',ex,floor,h,(b.f+1)%3,true)});text('生命 '+ '♥'.repeat(Math.max(0,b.hp))+'　　敵人 '+(b.n+1)+' / 3',[W/2,65]);if(P.hidden){let gap=Math.max(85,h*.62);if(keys.arrowright||keys.d)b.pos=Math.min(b.goal-gap,b.pos+4);if(keys.arrowleft||keys.a)b.pos=Math.max(0,b.pos-4);if(b.pos>=b.goal-gap&&!b.ready){b.ready=true;question()}}}
-function loop(){requestAnimationFrame(loop);if(mode!=='map')clockBox.hidden=true;if(mode==='map'){renderer.domElement.style.zIndex='0';c.style.position='fixed';c.style.zIndex='1';if(P.hidden){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dx||dz){target=null;move(x+(dx*Math.cos(angle)+dz*Math.sin(angle))*4.0,z+(dz*Math.cos(angle)-dx*Math.sin(angle))*4.0)}else if(target){let a=target.x-x,b=target.z-z,l=Math.hypot(a,b);if(l<0.15)target=null;else{let ox=x,oz=z,step=Math.min(l,4.0);move(x+a/l*step,z+b/l*step);if(ox===x&&oz===z||l<=4.0)target=null}}}drawMap();let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<9).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];$('hint').textContent=p?(p.label?'E 查看・'+p.label:'E 互動／站上劇情點'):'WASD 或方向鍵移動・E 互動';if(mode==='map'&&P.hidden&&p?.auto){let k=p.a+','+p.b;if(lastAuto!==k){lastAuto=k;p.fn()}}else if(!p)lastAuto=null}else if(mode==='battle'&&battle){g.save();if(performance.now()<shakeUntil)g.translate(Math.sin(performance.now()/18)*15,0);drawBattle();g.restore();$('hint').textContent='向右移動接近敵人'}else if(mode==='dialogue'){$('hint').textContent='';drawDialogue()}else{$('hint').textContent='';g.fillStyle='#504638';g.fillRect(0,0,W,V)}}const tutorialPages=[['探索','WASD 或方向鍵移動，點擊土地前往。左鍵拖曳旋轉，滾輪縮放。'],['加入陣營','靠近主公府按 E，確認進入後與主公對話，選擇加入。跨越國界不會自動加入。'],['同行','加入後主公會邀請同行；與指定 NPC 對話亦可邀請。最多兩人，滿員時選擇替換。史冊群英錄可取消同行或解散隊伍。'],['劇情','與 NPC 交談取得方向，沿箭頭走到劇情點。灰色代表條件不足，站上去才會提示。依序完成事件。'],['戰鬥','左右鍵或 A/D 前進，接近敵人會停下答題。每次兩名小兵與一名首領，共三題。答完繼續前進，不會重複觸發。'],['生命','初始兩點生命。小兵答錯扣一點，首領答錯扣兩點。至少答對一名小兵及首領才能通關；生命歸零即失敗。'],['道具與收藏','提示每次挑戰一次，錦囊可增加提示。金創藥恢復一點，回魂丹可重新挑戰。星號收藏題目，史冊可複習。'],['史冊與存檔','時間軸可重溫已完成故事或穿越年份。三方進度獨立，點數共享。本機自動存檔。']];
+function loop(){requestAnimationFrame(loop);sgTouchSync();if(mode!=='map')clockBox.hidden=true;if(mode==='map'){renderer.domElement.style.zIndex='0';c.style.position='fixed';c.style.zIndex='1';if(P.hidden){let dx=sgTouchAxisX(),dz=sgTouchAxisY();if(dx||dz){target=null;move(x+(dx*Math.cos(angle)+dz*Math.sin(angle))*4.0,z+(dz*Math.cos(angle)-dx*Math.sin(angle))*4.0)}else if(target){let a=target.x-x,b=target.z-z,l=Math.hypot(a,b);if(l<0.15)target=null;else{let ox=x,oz=z,step=Math.min(l,4.0);move(x+a/l*step,z+b/l*step);if(ox===x&&oz===z||l<=4.0)target=null}}}drawMap();let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<9).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];$('hint').textContent=p?(p.label?(sgTouch.enabled?'互動・':'E 查看・')+p.label:(sgTouch.enabled?'互動／站上劇情點':'E 互動／站上劇情點')):(sgTouch.enabled?'搖桿移動・靠近後互動':'WASD 或方向鍵移動・E 互動');if(mode==='map'&&P.hidden&&p?.auto){let k=p.a+','+p.b;if(lastAuto!==k){lastAuto=k;p.fn()}}else if(!p)lastAuto=null}else if(mode==='battle'&&battle){g.save();if(performance.now()<shakeUntil)g.translate(Math.sin(performance.now()/18)*15,0);drawBattle();g.restore();$('hint').textContent='向右移動接近敵人'}else if(mode==='dialogue'){$('hint').textContent='';drawDialogue()}else{$('hint').textContent='';g.fillStyle='#504638';g.fillRect(0,0,W,V)}}const tutorialPages=[['探索','電腦：WASD 或方向鍵移動，點擊土地前往，左鍵拖曳旋轉，滾輪縮放。手機：搖桿移動，拖曳地圖旋轉、雙指縮放。'],['加入陣營','靠近主公府按 E 或點手機的「互動」按鈕，確認進入後與主公對話，選擇加入。跨越國界不會自動加入。'],['同行','加入後主公會邀請同行；與指定 NPC 對話亦可邀請。最多兩人，滿員時選擇替換。史冊群英錄可取消同行或解散隊伍。'],['劇情','與 NPC 交談取得方向，沿箭頭走到劇情點。灰色代表條件不足，站上去才會提示。依序完成事件。'],['戰鬥','左右鍵、A/D 或手機搖桿前進，接近敵人會停下答題。每次兩名小兵與一名首領，共三題。答完繼續前進，不會重複觸發。'],['生命','初始兩點生命。小兵答錯扣一點，首領答錯扣兩點。至少答對一名小兵及首領才能通關；生命歸零即失敗。'],['道具與收藏','提示每次挑戰一次，錦囊可增加提示。金創藥恢復一點，回魂丹可重新挑戰。星號收藏題目，史冊可複習。'],['史冊與存檔','時間軸可重溫已完成故事或穿越年份。三方進度獨立，點數共享。本機自動存檔。']];
 function intro(k){let seq=[[s.name,'……這是哪裡？我剛才不是還在看書嗎？'],['史官','白光散去，書頁化作山河。此乃東漢末年，184年，天下即將迎來黃巾之亂。'],[s.name,'難道我進入了書中的世界？'],['史官','你可作一名遊俠，親歷三方往事。先了解如何行走與交戰，再自行挑選一個陣營前往吧。']];dialog(...seq[k],btn('繼續',k<3?'intro('+(k+1)+')':'tutorial(0)'),1)}
 function tutorial(k){mode='map';let [a,b]=tutorialPages[k];panel('<h2>遊俠指南 '+(k+1)+' / '+tutorialPages.length+'</h2><h3>'+a+'</h3><p>'+b+'</p>'+btn('上一頁','tutorial('+Math.max(0,k-1)+')')+btn(k===tutorialPages.length-1?'開始探索':'下一頁',k===tutorialPages.length-1?'finishHelp()':'tutorial('+(k+1)+')')+btn('跳過','finishHelp()'))}
 finishHelp=function(){s.tutorialSeen=true;save();dialog('史官','魏、蜀、吳三方皆有各自的故事。挑選一個你感興趣的陣營，先去那裡的主公府吧。',btn('出發','closeP()'),1)};
 
 // 統一介面、聲音及史冊
 const audioSettings=Object.assign({music:true,sfx:true,musicVolume:50,sfxVolume:65},JSON.parse(localStorage.getItem('threeAudio')||'{}'));
-let audioCtx;function tone(freq=440,d=.1){if(!audioSettings.sfx)return;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),v=audioCtx.createGain();o.frequency.value=freq;v.gain.setValueAtTime(audioSettings.sfxVolume/100*.12,audioCtx.currentTime);v.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(v);v.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d)}catch(e){}}
+// 遊戲音效：每次播放都確認音訊已解鎖，並遵守史冊中的音效開關與音量。
+let audioCtx;
+function soundVolume(){
+  const v=Number(audioSettings.sfxVolume);
+  return audioSettings.sfx && Number.isFinite(v)?Math.max(0,Math.min(1,v/100)):0;
+}
+function gameAudioContext(){
+  if(soundVolume()<=0)return null;
+  try{
+    const AudioClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioClass)return null;
+    if(!audioCtx||audioCtx.state==='closed')audioCtx=new AudioClass();
+    return audioCtx;
+  }catch(e){return null;}
+}
+function unlockGameAudio(){
+  const ctx=gameAudioContext();
+  if(ctx&&ctx.state!=='running'){
+    try{ctx.resume().catch(()=>{});}catch(e){}
+  }
+}
+// 在使用者真實操作的事件中解鎖，避免行動瀏覽器或重新開啟分頁後無聲。
+for(const event of ['pointerdown','touchend','keydown','click']){
+  document.addEventListener(event,unlockGameAudio,{capture:true,passive:true});
+}
+function playSoundPattern(notes){
+  const ctx=gameAudioContext();
+  if(!ctx)return;
+  const schedule=()=>{
+    const volume=soundVolume();
+    if(!volume||ctx.state!=='running')return;
+    const base=ctx.currentTime+.012;
+    for(const [frequency,delay,length,type,level] of notes){
+      const start=base+delay,end=start+length;
+      const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+      oscillator.type=type;
+      oscillator.frequency.setValueAtTime(frequency,start);
+      gain.gain.setValueAtTime(.0001,start);
+      gain.gain.exponentialRampToValueAtTime(Math.max(.001,volume*level),start+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,end);
+      oscillator.connect(gain);gain.connect(ctx.destination);
+      oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
+      oscillator.start(start);oscillator.stop(end+.005);
+    }
+  };
+  try{
+    if(ctx.state==='running')schedule();
+    else ctx.resume().then(schedule).catch(()=>{});
+  }catch(e){}
+}
+function tone(freq=440,d=.1){
+  playSoundPattern([[freq,0,Math.max(.045,d),'sine',.10]]);
+}
+// 正確：清脆的三音上行提示；錯誤：較低沉的兩音下行提示。
+function playAnswerSound(ok){
+  playSoundPattern(ok?[
+    [523.25,0,.13,'triangle',.25],
+    [659.25,.105,.14,'triangle',.23],
+    [783.99,.215,.23,'sine',.25]
+  ]:[
+    [293.66,0,.18,'triangle',.27],
+    [196,.145,.27,'triangle',.25]
+  ]);
+}
 function audioSet(k,v){audioSettings[k]=v;localStorage.setItem('threeAudio',JSON.stringify(audioSettings));if(k==='sfx'||k==='sfxVolume')tone()}
 function soundUI(){return ['music','sfx'].map(k=>`<p><label><input type="checkbox" ${audioSettings[k]?'checked':''} onchange="audioSet('${k}',this.checked)">${k==='music'?'背景音樂（預留音檔）':'遊戲音效'}</label><input type="range" min="0" max="100" value="${audioSettings[k+'Volume']}" oninput="audioSet('${k}Volume',+this.value)"></p>`).join('')}
-document.addEventListener('click',e=>{if(e.target.closest('button'))tone(520,.07)});const oldEffect=effect;effect=function(ok){oldEffect(ok);tone(ok?880:150,.25)};
+document.addEventListener('click',e=>{
+  const button=e.target.closest?.('button');
+  if(!button)return;
+  // 答題按鈕已有專屬正確／錯誤音效，避免點擊音重疊。
+  if(/^\s*(answer|reviewA)\s*\(/.test(button.getAttribute('onclick')||'')||button.hasAttribute('data-opt'))return;
+  tone(520,.07);
+});const oldEffect=effect;effect=function(ok){oldEffect(ok);tone(ok?880:150,.25)};
 const oldHome=home;home=function(){oldHome()};
 T.innerHTML='<button onclick="book()">📖 史冊</button>';
 const oldHud=hud;hud=function(){oldHud();H.innerHTML='<div class="hudFace"><canvas id="face" width="70" height="70"></canvas></div><div>'+esc(s.name)+'<br>'+(names[s.f]||'未加入陣營')+' ・ '+(s.f<0?184:year(s.f))+'年<br>點數 '+s.points+'</div>';let face=$('face'),tmp=document.createElement('canvas');tmp.width=W;tmp.height=V;g.save();g.clearRect(0,0,100,100);figure(s.name,50,170,180,Math.max(0,s.f));face.getContext('2d').drawImage(c,15,0,70,70,0,0,70,70);g.restore()};
@@ -390,7 +677,7 @@ function refreshBattleStatus(){
 // 不是讓題目覆蓋人物，而是畫面上方專門留作戰場，下方專門留作答題。
 function showBattleTravelPanel(){
   if(mode!=='battle'||!battle)return;
-  panel('<div class="battleWaiting" role="status"><strong>沿著戰場前進</strong><span>按 ← → 或 A / D 移動，靠近敵人後，歷史題目會出現在這裡。</span></div>');
+  panel('<div class="battleWaiting" role="status"><strong>沿著戰場前進</strong><span class="sgDesktopHelp">按 ← → 或 A / D 移動，靠近敵人後，歷史題目會出現在這裡。</span><span class="sgMobileHelp">向右拖動搖桿前進，靠近敵人後開始答題。</span></div>');
 }
 
 // 戰鬥的每個角色都有固定的「世界座標」。
@@ -411,6 +698,9 @@ begin=function(f,i){
   b.playerWorld=Math.max(74,W*.16,namesInParty.length?52+partyGap*namesInParty.length:0);
   b.party=namesInParty.map((name,index)=>({name,world:b.playerWorld-partyGap*(index+1),walking:false}));
   b.partyReaction=null;
+  b.failedAt=null;
+  // 事先載入目前玩家的倒地動畫，以免答錯當下才請求圖片。
+  roleImage(s.name,'死亡');
   b.cameraWorld=0;
   b.enemies=[first,first+stride,first+2*stride];
   b.goal=b.enemies[0];
@@ -502,7 +792,7 @@ drawBattle=function(){
   const moveSpeed=Math.max(3.3,Math.min(5.8,W*.004));
   // 底部欄位現在始終顯示，因此不能再拿 P.hidden 判斷玩家可否移動。
   if(!b.ready){
-    const direction=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+    const direction=sgTouchAxisX();
     if(direction){
       const currentEnemy=b.enemies[b.n];
       const stopAt=Number.isFinite(currentEnemy)?currentEnemy-gap:Infinity;
@@ -522,7 +812,7 @@ drawBattle=function(){
   // 答題時各人保持站位；下一題從原地繼續，不刷新隊友座標。
   const partyGap=Math.max(34,Math.min(90,h*.44));
   const party=b.party||[];
-  const characterMoving=!b.ready&&Boolean(keys.arrowright||keys.d||keys.arrowleft||keys.a);
+  const characterMoving=!b.ready&&Boolean(sgTouchAxisX());
   for(let i=0;i<party.length;i++){
     const member=party[i];
     const leaderWorld=i===0?b.playerWorld:party[i-1].world;
@@ -561,14 +851,16 @@ drawBattle=function(){
   refreshBattleStatus();
   } finally { V=fullHeight;g.restore(); }
 };
-// 音效仍由 Web Audio 合成；答錯只震動畫面，不再使結果框從邊界滑入。
+// 答錯震動、答對彩帶；通關失敗時保留震動及倒地。
+function battleHasFailed(b,ok){
+  return !!b && (b.hp<=0 || (b.n===2 && (!ok || !b.soldierCorrect)));
+}
 effect=function(ok){
-  if(!ok){
-    shakeUntil=performance.now()+310;
-    tone(180,.18);
+  playAnswerSound(ok);
+  if(!ok || battleHasFailed(battle,ok)){
+    shakeUntil=performance.now()+520;
     return;
   }
-  tone(660,.11);
   for(let i=0;i<35;i++){
     const e=document.createElement('i');e.className='confetti';
     e.style.cssText=`left:50%;top:40%;background:${['#ef9eab','#f6d16e','#9bcba0','#9dc4e8'][i%4]};--dx:${(Math.random()-.5)*W}px;--dy:${(Math.random()-.2)*V}px`;
@@ -583,7 +875,17 @@ answer=function(k){
   const correct=q.opts[k]===q.a;
   previousAnswer(k);
   // 回答後所有同行者與玩家一起做出短暫反應，絕不更動世界座標。
-  if(battle===b){b.partyReaction={correct,started:performance.now(),enemyIndex:b.n};b.enemyStates ||= {};b.enemyStates[b.n]={correct,started:performance.now()};}
+  if(battle===b){
+    const started=performance.now();
+    b.partyReaction={correct,started,enemyIndex:b.n};
+    b.enemyStates ||= {};
+    b.enemyStates[b.n]={correct,started};
+    if(battleHasFailed(b,correct)){
+      b.failedAt=started;
+      b.ready=true;
+      shakeUntil=Math.max(shakeUntil,started+520);
+    }
+  }
   if(!battle)return;
   // 把結果固定在原本答題面板的位置；不套用進場位移。
   P.classList.add('resultPanel');
@@ -832,6 +1134,23 @@ figure=function(n,x,y,h,f,flip=false){
 // 同行者、玩家共用同一套站位；只替換畫面，不變更碰撞或移動邏輯。
 const drawPartyBeforeCharacters=drawBattlePartyMember;
 drawBattlePartyMember=function(b,member,sx,floor,h,index,isPlayer,moving){
+  if(isPlayer&&b.failedAt!=null){
+    const flip=b.walkFacing===-1;
+    if(!drawGameSprite(member.name,sx,floor,h,flip,'death')){
+      // 極少數圖片未載入的情況：原有角色繪製也能呈現倒地，並維持腳下位置。
+      const elapsed=Math.max(0,performance.now()-b.failedAt);
+      const fall=Math.min(1,elapsed/450);
+      const previousAction=roleDrawAction;
+      roleDrawAction='idle';
+      g.save();
+      try{
+        g.translate(sx,floor-h*.07);
+        g.rotate((flip?-1:1)*Math.PI/2*fall);
+        figure(member.name,0,0,h,b.f,flip);
+      }finally{g.restore();roleDrawAction=previousAction;}
+    }
+    return;
+  }
   const r=b.partyReaction;
   const reaction=r&&performance.now()-r.started<900;
   const previous=roleDrawAction;
@@ -896,11 +1215,63 @@ begin=function(f,i){
 };
 // ==================== v093整合結束 ====================
 
+
+// 手機地圖：單指旋轉／點地面前往、雙指縮放；左手仍可使用獨立搖桿。
+function sgInstallTouchCamera(){
+  const pointers=new Map();
+  let gesture=null;
+  const originalDown=c.onpointerdown,originalMove=c.onpointermove,originalUp=c.onpointerup;
+  const isMap=()=>mode==='map'&&P.hidden&&!sgTouchBlocked();
+  const pinchDistance=()=>{const [a,b]=[...pointers.values()];return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));};
+  function rebase(tap){
+    if(pointers.size>=2){gesture={type:'pinch',distance:pinchDistance(),dist};}
+    else if(pointers.size===1){const a=pointers.values().next().value;gesture={type:'drag',x:a.x,y:a.y,angle,pitch,tap};}
+    else gesture=null;
+  }
+  c.onpointerdown=e=>{
+    if(e.pointerType!=='touch'){originalDown?.call(c,e);return;}
+    if(!isMap())return;
+    e.preventDefault();
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    c.setPointerCapture(e.pointerId);rebase(pointers.size===1);
+  };
+  c.onpointermove=e=>{
+    if(e.pointerType!=='touch'){originalMove?.call(c,e);return;}
+    if(!pointers.has(e.pointerId)||!gesture||!isMap())return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(gesture.type==='pinch'&&pointers.size>=2)dist=Math.max(90,Math.min(520,gesture.dist*gesture.distance/pinchDistance()));
+    else if(gesture.type==='drag'){
+      const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+      if(Math.hypot(dx,dy)>7)gesture.tap=false;
+      angle=gesture.angle-dx*.005;
+      pitch=Math.max(.35,Math.min(1.5,gesture.pitch-dy*.004));
+    }
+    e.preventDefault();
+  };
+  function finish(e,tapAllowed){
+    if(!pointers.has(e.pointerId))return;
+    const tap=tapAllowed&&isMap()&&pointers.size===1&&gesture?.type==='drag'&&gesture.tap&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<7&&sgTouch.id===null;
+    pointers.delete(e.pointerId);
+    if(tap){
+      // 仍由原本的點地圖邏輯決定可走位置。避免搖桿操作被視為點地面。
+      drag={x:e.clientX,y:e.clientY,a:angle,p:pitch};
+      originalUp?.call(c,e);
+    }
+    rebase(false);
+  }
+  c.onpointerup=e=>{if(e.pointerType==='touch')finish(e,true);else originalUp?.call(c,e);};
+  for(const type of ['pointercancel','lostpointercapture'])c.addEventListener(type,e=>{
+    if(e.pointerType==='touch')finish(e,false);else drag=null;
+  });
+  window.addEventListener('blur',()=>{pointers.clear();gesture=null;drag=null;});
+}
+
+sgTouchInstall();sgInstallTouchCamera();
 home();loop();
 
 
-// EVENT-FOCUSED QUESTION BANK v1 — 28 段歷史事件 × 每段 10 題，戰鬥仍隨機抽 3 題。
-// 教師原有自訂題庫 s.custom[f-i] 優先使用，不清除現有進度與收藏。
+// 備援題庫：僅在 data/questions.csv 無法載入時使用。
+// 正常啟動由 index.html 讀取 CSV，教師原有本機自訂題庫仍優先。
 const EVENT_QUESTIONS = [
   [
     {
@@ -4042,8 +4413,10 @@ const EVENT_QUESTIONS = [
 const savedQuestionPool=pool;
 pool=function(f,i){
   const id=f+'-'+i;
+  if(Array.isArray(teacherQuestionOverrides[id]) && teacherQuestionOverrides[id].length>=3) return teacherQuestionOverrides[id];
   if(Array.isArray(s.custom?.[id]) && s.custom[id].length>=3) return s.custom[id];
-  return EVENT_QUESTIONS[sceneIndex(f,i)] || savedQuestionPool(f,i);
+  const csvQuestions=window.SG_CSV_QUESTIONS?.[id];
+  return csvQuestions || EVENT_QUESTIONS[sceneIndex(f,i)] || savedQuestionPool(f,i);
 };
 
 // 各事件增加具體情境對白與史官補述，行動敘述以（全形括號）標示。
@@ -4236,6 +4609,7 @@ window.SGOnlineBridge={
     return avatar([0x7894b3,0x71a67a,0xd39c7e,0x9b86b2][choice],choice);
   },
   groundY(px,pz){const area=owner(px,pz);return area>=0&&area<3?regions[area].position.y:0;},
+  playAnswerSound(ok){playAnswerSound(Boolean(ok));},
   getQuestions(count=3){
     const f=s.f>=0&&s.f<3?s.f:1, i=Math.min(Math.max(0,s.p[f]||0),D[f].length-1);
     const qs=pool(f,i).filter(q=>q&&q.q&&q.a&&Array.isArray(q.opts)&&q.opts.includes(q.a));

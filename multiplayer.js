@@ -163,7 +163,15 @@ MP?.onMessage?.('sanguo_social_v1',(m,from)=>{if(!m)return;const id=String(from?
 const bubbles=new Map();
 function setBubble(id,text){bubbles.set(String(id),{text:safe(text).slice(0,44),until:Date.now()+5200});}
 function showIncomingWorldChat(sender,text){const name=typeof sender==='object'?sender?.name:sender;const p=[...peers.values()].find(v=>norm(v.name)===norm(name));if(p)setBubble(p.id,text);}
-window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='e'||e.repeat||e.target?.closest?.('input,textarea,select')||bridge.snapshot().mode!=='map'||!modal.hidden)return;const a=bridge.snapshot();const nearest=[...peers.values()].map(p=>({p,d:Math.hypot(p.x-a.x,p.z-a.z)})).filter(t=>t.d<17).sort((v,w)=>v.d-w.d)[0];if(nearest){e.preventDefault();e.stopImmediatePropagation();openPeerBook(nearest.p.id);}},true);
+// 共用 E 鍵與手機的互動按鈕：維持原本近距離玩家優先規則。
+bridge.interactNearbyPlayer=()=>{
+  if(bridge.snapshot().mode!=='map'||!modal.hidden)return false;
+  const a=bridge.snapshot();
+  const nearest=[...peers.values()].map(p=>({p,d:Math.hypot(p.x-a.x,p.z-a.z)})).filter(t=>t.d<17).sort((v,w)=>v.d-w.d)[0];
+  if(!nearest)return false;
+  openPeerBook(nearest.p.id);return true;
+};
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='e'||e.repeat||e.target?.closest?.('input,textarea,select'))return;if(bridge.interactNearbyPlayer()){e.preventDefault();e.stopImmediatePropagation();}},true);
 $('sgChatForm').onsubmit=e=>{e.preventDefault();const input=$('sgChatInput'),text=safe(input.value).slice(0,150);if(!text)return;if(!MP?.joined){appendChat('系統','尚未加入伺服器');return;}if(chatTarget){const p=peers.get(chatTarget);if(!p||!isFriend(p.name)){appendChat('系統','請先與對方成為好友');return;}if(sendSocial('dm',{text},chatTarget)){appendChat(`${bridge.snapshot().name} → ${p.name}`,text);setBubble(meId(),text);}}else{MP.chat(text);setBubble(meId(),text);}input.value='';};
 let previousProgress='';
 setInterval(()=>{
@@ -199,7 +207,7 @@ function onAccept(m){if(!pendingChallenge||pendingChallenge.id!==m.id||pendingCh
 function onDecline(m){if(pendingChallenge?.id===m.id){pendingChallenge=null;closeDuel();appendChat('系統','對方拒絕或取消對戰');}}
 let questions=[],idx=0;
 function launchQuiz(){questions=bridge.getQuestions(3);idx=0;if(!questions.length){appendChat('系統','沒有可用題庫');duel=null;closeDuel();return;}showQuiz();}
-function showQuiz(){const q=questions[idx];if(!q){endQuiz();return;}dialogHTML(`雙人對戰｜第 ${idx+1} / ${questions.length} 題`,`<small>${esc(q.event)}</small><p>${esc(q.q)}</p><div class="sgQuizOptions">${q.opts.map((a,i)=>`<button data-opt="${i}">${esc(a)}</button>`).join('')}</div>`,``);modal.querySelectorAll('[data-opt]').forEach(btn=>btn.onclick=()=>{const correct=q.opts[Number(btn.dataset.opt)]===q.a;if(correct)duel.myScore++;dialogHTML(correct?'答對了':'答錯了',`<p>${esc(q.explain)}</p>`,`<button id="sgNext">${idx===questions.length-1?'送出成績':'下一題'}</button>`);$('sgNext').onclick=()=>{idx++;showQuiz();};});}
+function showQuiz(){const q=questions[idx];if(!q){endQuiz();return;}dialogHTML(`雙人對戰｜第 ${idx+1} / ${questions.length} 題`,`<small>${esc(q.event)}</small><p>${esc(q.q)}</p><div class="sgQuizOptions">${q.opts.map((a,i)=>`<button data-opt="${i}">${esc(a)}</button>`).join('')}</div>`,``);modal.querySelectorAll('[data-opt]').forEach(btn=>btn.onclick=()=>{const correct=q.opts[Number(btn.dataset.opt)]===q.a;bridge.playAnswerSound?.(correct);if(correct)duel.myScore++;dialogHTML(correct?'答對了':'答錯了',`<p>${esc(q.explain)}</p>`,`<button id="sgNext">${idx===questions.length-1?'送出成績':'下一題'}</button>`);$('sgNext').onclick=()=>{idx++;showQuiz();};});}
 function endQuiz(){if(!duel)return;duel.done=true;message('score',{id:duel.id,score:duel.myScore,qty:questions.length},duel.peer);showOutcome();}
 function onScore(m){if(!duel||m.id!==duel.id||m.from!==duel.peer)return;duel.theirScore=Math.max(0,Math.min(3,Number(m.score)||0));if(duel.done)showOutcome();else appendChat('系統','對手已完成三題，等你答完就結算');}
 function showOutcome(){if(!duel||!duel.done)return;const d=duel;if(d.theirScore===null){dialogHTML('等待對手完成',`<p>你的分數：${d.myScore} / ${questions.length}</p>`,`<button id="sgClose">關閉並等待</button>`);$('sgClose').onclick=()=>closeDuel();return;}

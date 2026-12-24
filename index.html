@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>三國入卷</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="multiplayer.css">
@@ -61,6 +61,62 @@
 @media(max-width:650px) {
   #panel:not([hidden]):has(> .coverBook) { width:min(72vw,calc(80dvh * .72)) !important;height:min(80dvh,calc(72vw / .72)) !important; }
 }
+
+/* 教師題庫：只調整編輯表單與題目列表，不更動原本史冊的定位、尺寸或翻頁。 */
+.teacherBank { overflow-wrap:anywhere; }
+.teacherBank h3 { margin:14px 0 8px; color:#674c31; }
+.teacherBank p { margin:6px 0 10px; }
+.teacherBank .teacherFaction { margin-top:16px; }
+.teacherBank .teacherChapter { display:flex; align-items:center; justify-content:space-between; gap:6px; text-align:left; width:100%; margin:5px 0; background:#eee0bf; }
+.teacherBank .teacherChapter small { white-space:nowrap; color:#795c33; }
+.teacherBank .teacherQuestionRow { padding:10px 0; border-bottom:1px solid #c5aa7b; }
+.teacherBank .teacherQuestionRow p { margin:4px 0; }
+.teacherBank .teacherQuestionRow button:disabled { opacity:.5; cursor:not-allowed; }
+.teacherBank .teacherQuestionForm { display:flex; flex-direction:column; gap:5px; }
+.teacherBank .teacherQuestionForm label { font-weight:600; margin-top:4px; }
+.teacherBank .teacherQuestionForm input,.teacherBank .teacherQuestionForm select,.teacherBank .teacherQuestionForm textarea { box-sizing:border-box; display:block; width:100%; max-width:100%; min-width:0; padding:7px; margin:0; color:#423321; background:#fffaf0; border:1px solid #ac936b; border-radius:6px; font:inherit; }
+.teacherBank .teacherQuestionForm textarea { resize:vertical; min-height:54px; }
+.teacherBank .teacherActions { display:flex; flex-wrap:wrap; }
+.teacherBank #teacherError { color:#9c302d; margin:0; }
+.teacherBank .teacherNotice { color:#326244; }
+
+/* 手機虛擬控制器：獨立於 Canvas、史冊與多人介面。桌面滑鼠操作完全不受影響。 */
+#sgTouchControls[hidden],#sgTouchAction[hidden]{display:none!important}
+#sgTouchControls{position:fixed;inset:0;z-index:55;pointer-events:none;--sg-stick-size:clamp(100px,28vmin,132px)}
+#sgTouchStick{position:absolute;left:calc(15px + env(safe-area-inset-left,0px));bottom:calc(21px + env(safe-area-inset-bottom,0px));width:var(--sg-stick-size);height:var(--sg-stick-size);pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:50%;border:2px solid #f0d9a5b8;background:#302c2494;box-shadow:0 2px 12px #0003,inset 0 0 0 7px #eed6a91a;display:block}
+#sgTouchStick .sgStickDir{position:absolute;color:#fff0ce9c;font-size:15px;line-height:1;pointer-events:none}
+#sgTouchStick .sgStickDir.up{top:9px;left:50%;transform:translateX(-50%)}
+#sgTouchStick .sgStickDir.down{bottom:9px;left:50%;transform:translateX(-50%)}
+#sgTouchStick .sgStickDir.left{left:9px;top:50%;transform:translateY(-50%)}
+#sgTouchStick .sgStickDir.right{right:9px;top:50%;transform:translateY(-50%)}
+#sgTouchKnob{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(-50%,-50%);background:#d5ba83e8;border-radius:50%;border:2px solid #fff0c7b0;box-shadow:0 3px 8px #30271e6e;pointer-events:none}
+#sgTouchAction{position:absolute;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));width:72px;height:72px;margin:0;padding:0;border-radius:50%;border:2px solid #e2c68e;background:#4d4534db;color:#fff3d7;font-weight:700;letter-spacing:.08em;box-shadow:0 3px 12px #0004;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#sgTouchAction:active{background:#8c7445}
+#sgTouchControls[data-scene="battle"] .sgStickDir.up,#sgTouchControls[data-scene="battle"] .sgStickDir.down{display:none}
+#sgTouchControls[data-scene="battle"] #sgTouchStick{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+body.sgTouchDevice #c{touch-action:none}
+.sgMobileHelp{display:none!important}
+body.sgTouchDevice .sgMobileHelp{display:block!important}
+body.sgTouchDevice .sgDesktopHelp{display:none!important}
+body.sgTouchBattle #panel .battleWaiting{padding-left:clamp(106px,32vmin,152px);padding-right:5px}
+body.sgTouchMap #hint{bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 265px);text-align:center;font-size:12px;line-height:1.35;white-space:normal}
+body.sgTouchMap #sgOnline{bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+body.sgTouchBattle #sgOnline:has(#sgBody[hidden]){display:none}
+@media (max-width:650px) and (orientation:portrait){
+  body.sgTouchMap #hud{top:calc(7px + env(safe-area-inset-top,0px));left:7px;gap:6px;padding:6px 7px;max-width:52vw}
+  body.sgTouchMap #hud .hudFace img{width:39px;height:39px}
+  body.sgTouchMap #tools{top:calc(7px + env(safe-area-inset-top,0px));right:6px;max-width:45vw;display:flex;justify-content:flex-end;gap:2px}
+  body.sgTouchMap #tools[hidden]{display:none}
+  body.sgTouchMap #tools button{margin:0;padding:6px;min-height:32px}
+  body.sgTouchMap #worldClock{top:calc(77px + env(safe-area-inset-top,0px));width:min(220px,55vw);padding:4px 8px;font-size:11px}
+  body.sgTouchDevice .bookPages input,body.sgTouchDevice .bookPages select,body.sgTouchDevice .bookPages textarea{font-size:max(16px,1em)}
+  body.sgTouchDevice #panel:not([hidden]):has(>.bookPages){height:min(72dvh,620px)!important}
+}
+@media (max-height:520px){
+  #sgTouchControls{--sg-stick-size:clamp(88px,26vmin,112px)}
+  #sgTouchStick{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  #sgTouchAction{width:58px;height:58px;bottom:calc(58px + env(safe-area-inset-bottom,0px));font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -68,9 +124,83 @@
 <div id="hud" hidden></div>
 <div id="tools" hidden><button onclick="book()">史冊</button><button onclick="shop()">商店</button><button onclick="home()">主選單</button></div>
 <div id="hint"></div><div id="panel" hidden></div><div id="flash"></div>
+<div id="sgTouchControls" hidden aria-label="手機操作">
+  <div id="sgTouchStick" role="group" aria-label="移動搖桿">
+    <span class="sgStickDir up" aria-hidden="true">▲</span><span class="sgStickDir down" aria-hidden="true">▼</span>
+    <span class="sgStickDir left" aria-hidden="true">◀</span><span class="sgStickDir right" aria-hidden="true">▶</span>
+    <div id="sgTouchKnob"></div>
+  </div>
+  <button id="sgTouchAction" type="button" hidden aria-label="與附近人物或物件互動">互動</button>
+</div>
+
 <div id="initialCover" role="status" aria-live="polite"><div class="sg-cover"><span class="sg-seal">漢末</span><h1>三國入卷</h1><p>魏・蜀・吳</p><span class="sg-small">一卷史書，三方天下</span></div></div>
 <div id="bootStatus">正在載入…</div>
 <script>
+/* 讀取課程指定的 CSV 題庫。支援 Excel 的 UTF-8 BOM、引號、逗號與跨行文字。 */
+function parseQuestionCsv(text){
+  const input=String(text).replace(/^\uFEFF/,'');
+  const rows=[];
+  let row=[],field='',quoted=false;
+  const finishField=()=>{row.push(field);field='';};
+  const finishRow=()=>{finishField();if(row.some(value=>value!==''))rows.push(row);row=[];};
+  for(let i=0;i<input.length;i++){
+    const ch=input[i];
+    if(quoted){
+      if(ch==='"'){
+        if(input[i+1]==='"'){field+='"';i++;}
+        else quoted=false;
+      }else field+=ch;
+    }else if(ch==='"'&&field===''){
+      quoted=true;
+    }else if(ch===','){
+      finishField();
+    }else if(ch==='\r'||ch==='\n'){
+      if(ch==='\r'&&input[i+1]==='\n')i++;
+      finishRow();
+    }else field+=ch;
+  }
+  if(quoted)throw new Error('CSV 引號未閉合');
+  if(row.length||field!=='')finishRow();
+
+  const fields=['event_id','faction','event','question','option_a','option_b','option_c','option_d','correct_answer','explanation'];
+  const header=rows.shift();
+  if(!header||fields.some(key=>!header.includes(key)))throw new Error('CSV 欄位不完整');
+  const index=Object.fromEntries(fields.map(key=>[key,header.indexOf(key)]));
+  const grouped=Object.create(null);
+  const eventCounts=[8,12,8];
+  for(const values of rows){
+    const read=key=>String(values[index[key]]??'').trim();
+    const id=read('event_id');
+    const parts=/^([0-2])-(\d+)$/.exec(id);
+    if(!parts||Number(parts[2])>=eventCounts[Number(parts[1])])throw new Error('CSV 事件編號錯誤：'+id);
+    const q=read('question'),a=read('correct_answer'),e=read('explanation');
+    const opts=['option_a','option_b','option_c','option_d'].map(read);
+    if(!q||!a||!e||opts.some(v=>!v)||new Set(opts).size!==4||!opts.includes(a))throw new Error('CSV 題目格式錯誤：'+id);
+    (grouped[id]??=[]).push({q,a,opts,e});
+  }
+  for(let f=0;f<eventCounts.length;f++){
+    for(let i=0;i<eventCounts[f];i++){
+      if((grouped[f+'-'+i]?.length||0)<3)throw new Error('CSV 中缺少足夠題目：'+f+'-'+i);
+    }
+  }
+  return grouped;
+}
+async function loadQuestionCsv(){
+  try{
+    const url=new URL('./data/questions.csv',document.baseURI);
+    const response=await fetch(url,{cache:'no-cache'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    window.SG_CSV_QUESTIONS=parseQuestionCsv(await response.text());
+    window.SG_QUESTION_BANK_SOURCE='data/questions.csv';
+    console.info('題庫已載入：data/questions.csv，共 '+Object.values(window.SG_CSV_QUESTIONS).reduce((n,q)=>n+q.length,0)+' 題。');
+  }catch(error){
+    // 直接點開 file:// 或離線測試時可能限制讀取相鄰 CSV，保留原題庫備援。
+    window.SG_CSV_QUESTIONS=null;
+    window.SG_QUESTION_BANK_SOURCE='embedded-fallback';
+    console.warn('無法讀取 data/questions.csv；已切換至內建備援題庫。',error);
+  }
+}
+
 function finishGameBoot(){
  const p=document.getElementById('panel');
  /* sketch.js 已經建立真正的首頁才解除遮罩；不再顯示空 panel。 */
@@ -86,7 +216,8 @@ async function loadScript(src){await new Promise((resolve,reject)=>{const script
 try {
   const THREE=await import('three');window.THREE=THREE;
   await loadScript('./characters/character_manifest.js');
-  await loadScript('./sketch.js');
+  await loadQuestionCsv();
+  await loadScript('./sketch.js?v=20261224-mobile-controls');
   if(!finishGameBoot()){
     /* 若程式載入成功但尚未建立封面，嘗試呼叫首頁。 */
     if(typeof window.home === "function") window.home();
@@ -95,7 +226,7 @@ try {
   try {
     // 與老師 3D 小島相同：載入老師提供的原版 MP，不使用另一套 Socket.IO 包裝。
     await loadScript('https://cfchen58.synology.me:3443/mp.js');
-    await import('./multiplayer.js');
+    await import('./multiplayer.js?v=20261224-mobile-controls');
   } catch(e) { console.warn('多人連線暫時不可用，單人模式可繼續。',e); }
 } catch(e) {
   console.error('遊戲載入失敗：',e);
