@@ -15,8 +15,16 @@ function sgTouchReset(){
   if(sgTouchKnob)sgTouchKnob.style.transform='translate(-50%,-50%)';
 }
 function sgTouchBlocked(){
-  const modal=$('sgDuelModal'),chat=$('sgBody');
-  return !!((modal&&!modal.hidden)||(chat&&!chat.hidden));
+  // 聊天抽屜不再阻止移動；只有真正的好友／對戰對話框會暫停操作。
+  const modal=$('sgDuelModal');
+  return !!(modal&&!modal.hidden);
+}
+function sgTouchCollapseSocial(){
+  const chat=$('sgBody');
+  if(!chat||chat.hidden)return;
+  chat.hidden=true;
+  $('sgToggle')?.setAttribute('aria-expanded','false');
+  if(document.activeElement===$('sgChatInput'))document.activeElement?.blur();
 }
 function sgTouchState(){
   if(!sgTouch.enabled||sgTouchBlocked())return '';
@@ -32,6 +40,9 @@ function sgTouchSync(){
   document.body.classList.toggle('sgTouchDevice',sgTouch.enabled);
   document.body.classList.toggle('sgTouchMap',sgTouch.enabled&&mode==='map');
   document.body.classList.toggle('sgTouchBattle',sgTouch.enabled&&mode==='battle');
+  // 只在自由探索時顯示多人連線，不讓開場「繼續」、劇情、史冊及答題的可點擊區被遮住。
+  document.body.classList.toggle('sgTouchRoam',sgTouch.enabled&&state==='map');
+  if(sgTouch.enabled&&(mode!=='map'||!P.hidden))sgTouchCollapseSocial();
 }
 function sgTouchMove(e){
   if(sgTouch.id!==e.pointerId)return;
@@ -56,6 +67,7 @@ function sgTouchInstall(){
   sgTouchStick.addEventListener('pointerdown',e=>{
     if(sgTouch.id!==null||!sgTouchState()||(e.pointerType==='mouse'&&e.button!==0))return;
     e.preventDefault();e.stopPropagation();
+    if(document.activeElement===$('sgChatInput'))document.activeElement?.blur();
     sgTouch.id=e.pointerId;
     sgTouchStick.setPointerCapture(e.pointerId);
     if(mode==='map')target=null;

@@ -149,7 +149,7 @@ const friends=()=>{try{return JSON.parse(localStorage.getItem(friendStorageKey()
 function saveFriend(name){const obj=friends();obj[norm(name)]=name;localStorage.setItem(friendStorageKey(),JSON.stringify(obj));}
 function isFriend(name){return Boolean(friends()[norm(name)]);}
 function sendSocial(kind,payload,to=null){if(!MP?.joined)return false;try{MP.send('sanguo_social_v1',{kind,to,fromName:bridge.snapshot().name,...payload});return true;}catch(e){console.warn(e);return false;}}
-function setChatMode(){const p=chatTarget&&peers.get(chatTarget);$('sgChallengeDM').hidden=!p;$('sgChatInput').placeholder=p?`私訊 ${p.name}`:'輸入世界聊天訊息';$('sgWorldTab').textContent=p?`返回世界聊天`:'世界聊天';$('sgSelf').textContent=p?`正在與 ${p.name} 私聊`:'世界聊天';$('sgBody').hidden=false;}
+function setChatMode(){const p=chatTarget&&peers.get(chatTarget);$('sgChallengeDM').hidden=!p;$('sgChatInput').placeholder=p?`私訊 ${p.name}`:'輸入世界聊天訊息';$('sgWorldTab').textContent=p?`返回世界聊天`:'世界聊天';$('sgSelf').textContent=p?`正在與 ${p.name} 私聊`:'世界聊天';$('sgBody').hidden=false;$('sgToggle').setAttribute('aria-expanded','true');}
 function showFriendList(){
  chatTarget=null;setChatMode();const all=Object.values(friends()),active=visible().filter(p=>isFriend(p.name));const host=$('sgPeers');host.replaceChildren();
  const head=document.createElement('strong');head.textContent=`好友 ${all.length} 位（在線 ${active.length} 位）`;host.append(head);
