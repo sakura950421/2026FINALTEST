@@ -308,7 +308,7 @@ function shop(){panel('<h2>道具商店・'+s.points+'點</h2>'+[['heal','金創
 function interactMap(){if(mode!=='map'||!P.hidden)return false;let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<14).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];if(!p)return false;p.fn();return true;}
 let lastAuto=null;onkeydown=e=>{if(!P.hidden&&(mode==='dialogue'||mode==='battle'||P.classList.contains('compact'))&&['ArrowUp','ArrowDown','Enter'].includes(e.key)){let bs=[...P.querySelectorAll('button:not(:disabled)')];if(bs.length){e.preventDefault();let i=bs.indexOf(document.activeElement);if(e.key==='Enter'){(bs[i]||bs[0]).click()}else bs[(i<0?0:(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length)].focus();return}}keys[e.key.toLowerCase()]=true;if(e.key==='Escape'){if(mode==='battle'||mode==='story')backMap();else if(mode==='map')closeP()};if(e.key.toLowerCase()==='e')interactMap()};onkeyup=e=>keys[e.key.toLowerCase()]=false;c.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,a:angle,p:pitch};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){angle=drag.a-(e.clientX-drag.x)*.005;pitch=Math.max(.35,Math.min(1.5,drag.p-(e.clientY-drag.y)*.004))}};c.onpointerup=e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5&&mode==='map'&&P.hidden){let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(e.clientX/W*2-1,1-e.clientY/V*2),camera);let v=new THREE.Vector3();if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-regions[region()].position.y),v)&&walk(v.x,v.z))target=v}drag=null};c.onwheel=e=>{dist=Math.max(90,Math.min(520,dist+e.deltaY*.3));e.preventDefault()};let dialogueState=null;function dialog(n,t,buttons,f,court=false,title=''){mode='dialogue';dialogueState={n,f,court,title,text:t};H.hidden=T.hidden=true;panel('<div class="dialogue"><small>'+esc(title|| (court?names[f]+'・主公府':'歷史對話'))+'　｜　教學改編</small><h3>'+esc(n)+'</h3><p>'+esc(t)+'</p>'+'<div class=choices>'+buttons+'</div></div>')}
 let shakeUntil=0;function effect(ok){if(!ok){shakeUntil=performance.now()+550;c.animate([{transform:'translateX(-15px)'},{transform:'translateX(15px)'},{transform:'translateX(-10px)'},{transform:'translateX(0)'}],{duration:550});P.animate([{marginLeft:'-12px'},{marginLeft:'12px'},{marginLeft:'-12px'},{marginLeft:'0px'}],{duration:500});return}for(let i=0;i<55;i++){let e=document.createElement('i');e.className='confetti';e.style.cssText=`left:50%;top:40%;background:${['#ef9eab','#f6d16e','#9bcba0','#9dc4e8'][i%4]};--dx:${(Math.random()-.5)*W}px;--dy:${(Math.random()-.2)*V}px`;document.body.append(e);setTimeout(()=>e.remove(),1200)}}
-function loop(){requestAnimationFrame(loop);sgTouchSync();if(mode!=='map')clockBox.hidden=true;if(mode==='map'){renderer.domElement.style.zIndex='0';c.style.position='fixed';c.style.zIndex='1';if(P.hidden){let dx=sgTouchAxisX(),dz=sgTouchAxisY();if(dx||dz){target=null;move(x+(dx*Math.cos(angle)+dz*Math.sin(angle))*4.0,z+(dz*Math.cos(angle)-dx*Math.sin(angle))*4.0)}else if(target){let a=target.x-x,b=target.z-z,l=Math.hypot(a,b);if(l<0.15)target=null;else{let ox=x,oz=z,step=Math.min(l,4.0);move(x+a/l*step,z+b/l*step);if(ox===x&&oz===z||l<=4.0)target=null}}}drawMap();let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<9).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];$('hint').textContent=p?(p.label?(sgTouch.enabled?'互動・':'E 查看・')+p.label:(sgTouch.enabled?'互動／站上劇情點':'E 互動／站上劇情點')):(sgTouch.enabled?'搖桿移動・靠近後互動':'WASD 或方向鍵移動・E 互動');if(mode==='map'&&P.hidden&&p?.auto){let k=p.a+','+p.b;if(lastAuto!==k){lastAuto=k;p.fn()}}else if(!p)lastAuto=null}else if(mode==='battle'&&battle){g.save();if(performance.now()<shakeUntil)g.translate(Math.sin(performance.now()/18)*15,0);drawBattle();g.restore();$('hint').textContent='向右移動接近敵人'}else if(mode==='dialogue'){$('hint').textContent='';drawDialogue()}else{$('hint').textContent='';g.fillStyle='#504638';g.fillRect(0,0,W,V)}}const tutorialPages=[['探索','電腦：WASD 或方向鍵移動，點擊土地前往，左鍵拖曳旋轉，滾輪縮放。手機：搖桿移動，拖曳地圖旋轉、雙指縮放。'],['加入陣營','靠近主公府按 E 或點手機的「互動」按鈕，確認進入後與主公對話，選擇加入。跨越國界不會自動加入。'],['同行','加入後主公會邀請同行；與指定 NPC 對話亦可邀請。最多兩人，滿員時選擇替換。史冊群英錄可取消同行或解散隊伍。'],['劇情','與 NPC 交談取得方向，沿箭頭走到劇情點。灰色代表條件不足，站上去才會提示。依序完成事件。'],['戰鬥','左右鍵、A/D 或手機搖桿前進，接近敵人會停下答題。每次兩名小兵與一名首領，共三題。答完繼續前進，不會重複觸發。'],['生命','初始兩點生命。小兵答錯扣一點，首領答錯扣兩點。至少答對一名小兵及首領才能通關；生命歸零即失敗。'],['道具與收藏','遇到不會的題目，可請同行武將指點；沒有同行者時由史官代替。每次挑戰有一次免費提示，錦囊可增加提示次數。金創藥恢復一點，回魂丹可重新挑戰。星號收藏題目，史冊可複習。'],['史冊與存檔','時間軸可重溫已完成故事或穿越年份。三方進度獨立，點數共享。本機自動存檔。']];
+function loop(){requestAnimationFrame(loop);if(bgCssSource&&mode!=='battle'&&(mode!=='dialogue'||dialogueState?.map))bgClearCss();sgTouchSync();if(mode!=='map')clockBox.hidden=true;if(mode==='map'){renderer.domElement.style.zIndex='0';c.style.position='fixed';c.style.zIndex='1';if(P.hidden){let dx=sgTouchAxisX(),dz=sgTouchAxisY();if(dx||dz){target=null;move(x+(dx*Math.cos(angle)+dz*Math.sin(angle))*4.0,z+(dz*Math.cos(angle)-dx*Math.sin(angle))*4.0)}else if(target){let a=target.x-x,b=target.z-z,l=Math.hypot(a,b);if(l<0.15)target=null;else{let ox=x,oz=z,step=Math.min(l,4.0);move(x+a/l*step,z+b/l*step);if(ox===x&&oz===z||l<=4.0)target=null}}}drawMap();let p=spots.filter(v=>Math.hypot(v.a-x,v.b-z)<9).sort((a,b)=>Math.hypot(a.a-x,a.b-z)-Math.hypot(b.a-x,b.b-z))[0];$('hint').textContent=p?(p.label?(sgTouch.enabled?'互動・':'E 查看・')+p.label:(sgTouch.enabled?'互動／站上劇情點':'E 互動／站上劇情點')):(sgTouch.enabled?'搖桿移動・靠近後互動':'WASD 或方向鍵移動・E 互動');if(mode==='map'&&P.hidden&&p?.auto){let k=p.a+','+p.b;if(lastAuto!==k){lastAuto=k;p.fn()}}else if(!p)lastAuto=null}else if(mode==='battle'&&battle){g.save();if(performance.now()<shakeUntil)g.translate(Math.sin(performance.now()/18)*15,0);drawBattle();g.restore();$('hint').textContent='向右移動接近敵人'}else if(mode==='dialogue'){$('hint').textContent='';drawDialogue()}else{$('hint').textContent='';g.fillStyle='#504638';g.fillRect(0,0,W,V)}}const tutorialPages=[['探索','電腦：WASD 或方向鍵移動，點擊土地前往，左鍵拖曳旋轉，滾輪縮放。手機：搖桿移動，拖曳地圖旋轉、雙指縮放。'],['加入陣營','靠近主公府按 E 或點手機的「互動」按鈕，確認進入後與主公對話，選擇加入。跨越國界不會自動加入。'],['同行','加入後主公會邀請同行；與指定 NPC 對話亦可邀請。最多兩人，滿員時選擇替換。史冊群英錄可取消同行或解散隊伍。'],['劇情','與 NPC 交談取得方向，沿箭頭走到劇情點。灰色代表條件不足，站上去才會提示。依序完成事件。'],['戰鬥','左右鍵、A/D 或手機搖桿前進，接近敵人會停下答題。每次兩名小兵與一名首領，共三題。答完繼續前進，不會重複觸發。'],['生命','初始兩點生命。小兵答錯扣一點，首領答錯扣兩點。至少答對一名小兵及首領才能通關；生命歸零即失敗。'],['道具與收藏','遇到不會的題目，可請同行武將指點；沒有同行者時由史官代替。每次挑戰有一次免費提示，錦囊可增加提示次數。金創藥恢復一點，回魂丹可重新挑戰。星號收藏題目，史冊可複習。'],['史冊與存檔','時間軸可重溫已完成故事或穿越年份。三方進度獨立，點數共享。本機自動存檔。']];
 function intro(k){let seq=[[s.name,'……這是哪裡？我剛才不是還在看書嗎？'],['史官','白光散去，書頁化作山河。此乃東漢末年，184年，天下即將迎來黃巾之亂。'],[s.name,'難道我進入了書中的世界？'],['史官','你可作一名遊俠，親歷三方往事。先了解如何行走與交戰，再自行挑選一個陣營前往吧。']];dialog(...seq[k],btn('繼續',k<3?'intro('+(k+1)+')':'tutorial(0)'),1)}
 function tutorial(k){mode='map';let [a,b]=tutorialPages[k];panel('<h2>遊俠指南 '+(k+1)+' / '+tutorialPages.length+'</h2><h3>'+a+'</h3><p>'+b+'</p>'+btn('上一頁','tutorial('+Math.max(0,k-1)+')')+btn(k===tutorialPages.length-1?'開始探索':'下一頁',k===tutorialPages.length-1?'finishHelp()':'tutorial('+(k+1)+')')+btn('跳過','finishHelp()'))}
 finishHelp=function(){s.tutorialSeen=true;save();dialog('史官','魏、蜀、吳三方皆有各自的故事。挑選一個你感興趣的陣營，先去那裡的主公府吧。',btn('出發','closeP()'),1)};
@@ -538,13 +538,61 @@ const BG_PATHS = Object.freeze({
   battle_river:    BG_BASE + 'battle/common/bg_battle_river_walkway.png',
   battle_bamboo:   BG_BASE + 'battle/common/bg_battle_bamboo.png'
 });
-const BG_CACHE = Object.create(null);
-for (const [key,src] of Object.entries(BG_PATHS)) {
-  const img = new Image();
-  BG_CACHE[key] = {img, status:'loading'};
-  img.onload=()=>{BG_CACHE[key].status='ready'};
-  img.onerror=()=>{BG_CACHE[key].status='missing';console.warn('背景無法載入：'+src)};
-  img.src=src;
+// 正式圖片共用載入器：不要因為第一次請求失敗就永久判定缺檔。
+// 先用原始相對路徑（相容 GitHub Pages 的專案子目錄與本機），失敗才避開舊快取重試。
+function officialArtEntry(path){
+  return {path,img:null,status:'idle',attempt:0,started:0,retryAt:0};
+}
+function officialArtReady(entry){
+  const img=entry?.img;
+  return !!(img&&img.complete&&img.naturalWidth>0&&img.naturalHeight>0);
+}
+function requestOfficialArt(entry,priority='auto'){
+  if(!entry)return null;
+  const now=Date.now();
+  if(officialArtReady(entry)){entry.status='ready';return entry.img;}
+  if(entry.status==='loading'&&now-entry.started<15000){
+    if(priority==='high'&&entry.img)entry.img.fetchPriority='high';
+    return null;
+  }
+  if(now<entry.retryAt)return null;
+  const img=new Image();
+  const attempt=++entry.attempt;
+  entry.img=img;entry.status='loading';entry.started=now;
+  img.fetchPriority=priority;
+  img.onload=()=>{if(entry.img===img&&officialArtReady(entry))entry.status='ready';};
+  img.onerror=()=>{
+    if(entry.img!==img)return;
+    entry.status='missing';
+    entry.retryAt=Date.now()+(attempt<3?750:15000);
+    console.warn('正式圖片載入失敗，將重試：'+entry.path);
+  };
+  img.src=entry.path+(attempt>1?'?sg_art_retry='+attempt:'');
+  // 已經由瀏覽器預載入的圖片即使沒有再次觸發 load，也必須可以正常繪製。
+  if(officialArtReady(entry)){entry.status='ready';return img;}
+  return null;
+}
+const BG_CACHE=Object.fromEntries(Object.entries(BG_PATHS).map(([key,path])=>[key,officialArtEntry(path)]));
+// 優先準備最常使用的正式背景；其餘於進入相關場景時才載入，避免擠占角色圖片的網路請求。
+requestOfficialArt(BG_CACHE.story_palace,'high');
+requestOfficialArt(BG_CACHE.story_camp,'high');
+let bgCssSource='';
+function bgClearCss(){
+  if(!bgCssSource)return;
+  c.style.backgroundImage='none';c.style.backgroundSize='';c.style.backgroundPosition='';c.style.backgroundRepeat='';
+  bgCssSource='';
+}
+function bgShowCss(entry){
+  // 讓瀏覽器自身也能顯示同一張正式 PNG，Canvas 暫時透明而不以純色蓋住圖片。
+  const source=entry.img?.src||entry.path;
+  if(source!==bgCssSource){
+    bgCssSource=source;
+    c.style.backgroundImage='url("'+source+'")';
+  }
+  c.style.backgroundSize=mode==='battle'?'auto '+V+'px':'cover';
+  c.style.backgroundPosition=mode==='battle'?'center top':'center';
+  c.style.backgroundRepeat=mode==='battle'?'repeat-x':'no-repeat';
+  g.clearRect(0,0,W,V);
 }
 // 使用明確的歷史事件選擇場景，未列出的關卡以所屬陣營城池為主。
 function bgStoryKey(d){
@@ -580,23 +628,27 @@ function bgScroll(img,pos){
   }
 }
 function backdrop(f,offset=0,court=false){
-  // 邏輯維持原狀；依畫面狀態從獨立素材庫讀取。
-  const key=(mode==='battle'&&battle)
-    ? bgBattleKey(battle)
-    : bgStoryKey(dialogueState||{court,title:'',text:''});
+  const isBattle=mode==='battle'&&battle;
+  const key=isBattle?bgBattleKey(battle):bgStoryKey(dialogueState||{court,title:'',text:''});
   const entry=BG_CACHE[key];
-  if(entry&&entry.status==='ready'){
-    g.save();
-    try{
-      if(mode==='battle')bgScroll(entry.img,offset);
-      else bgCover(entry.img);
-    }finally{g.restore()}
-  }else{
-    // 只有純色底板，絕不繪製舊版樹木、山景或宮殿。
-    g.fillStyle='#332d25';g.fillRect(0,0,W,V);
+  // 永遠先請求目前場景的原始 PNG，成功後立即換回正確的場景。
+  let img=requestOfficialArt(entry,'high');
+  if(!img){
+    // 正式背景暫未就緒時，只能暫用已載入、同類的正式 PNG；不再畫舊幾何場景。
+    const candidates=isBattle
+      ? [['battle_wei','battle_shu','battle_wu'][f],'battle_grass','battle_river','battle_bamboo']
+      : ['story_palace','story_camp','story_strategy','story_pass'];
+    const fallback=candidates.map(k=>BG_CACHE[k]).find(e=>e!==entry&&officialArtReady(e));
+    img=fallback?.img||null;
   }
-};
-
+  if(!img){bgShowCss(entry);return;}
+  bgClearCss();
+  g.save();
+  try{
+    if(isBattle)bgScroll(img,offset);
+    else bgCover(img);
+  }finally{g.restore();}
+}
 
 
 // ================================================================
@@ -1063,7 +1115,6 @@ const roleActionNames = {
 };
 const roleActionFrames = {idle:4,walk:8,run:8,attack:6,skill:8,hurt:4,death:6,revive:4,victory:4};
 const roleImageCache = new Map();
-const roleImageMissing = new Set();
 let roleDrawAction = 'idle';
 
 function activePlayerAssetName(){
@@ -1089,15 +1140,8 @@ function roleImage(n,file){
   const entry=GAME_CHARACTER_MANIFEST[roleAssetName(n)];
   if(!entry || !(entry.actions.includes(file)||entry.faces.includes(file)))return null;
   const path=roleAssetPath(n,file);
-  if(roleImageMissing.has(path))return null;
-  if(!roleImageCache.has(path)){
-    const img=new Image();
-    roleImageCache.set(path,img);
-    img.onerror=()=>{roleImageMissing.add(path);console.warn('角色素材無法載入：'+path);};
-    img.src=path;
-  }
-  const img=roleImageCache.get(path);
-  return img.complete && img.naturalWidth>0 ? img : null;
+  if(!roleImageCache.has(path))roleImageCache.set(path,officialArtEntry(path));
+  return requestOfficialArt(roleImageCache.get(path));
 }
 function rolePortraitFile(dialogText){
   const t=String(dialogText||'');
@@ -1113,7 +1157,13 @@ function drawGamePortrait(n,positionX,baseline,limitH,text){
   const entry=GAME_CHARACTER_MANIFEST[roleAssetName(n)];
   if(!entry)return false;
   const actualFile=entry.faces.includes(p)?p:'普通';
-  const img=roleImage(n,actualFile)||(actualFile!=='普通'?roleImage(n,'普通'):null);
+  let img=roleImage(n,actualFile)||(actualFile!=='普通'?roleImage(n,'普通'):null);
+  if(!img){
+    for(const face of entry.faces){
+      const asset=roleImageCache.get(roleAssetPath(n,face));
+      if(officialArtReady(asset)){img=asset.img;break;}
+    }
+  }
   if(!img)return false;
   const w=Math.min(limitH,Math.max(120,W*.46));
   const h=w;
@@ -1216,7 +1266,7 @@ for(const role of ['史官','普通配角','短髮裙袍','長髮裙袍','短髮
 function drawDialogue(){
   const d=dialogueState;
   if(!d)return;
-  if(d.map)drawMap();else backdrop(d.f,0,d.court);
+  if(d.map){bgClearCss();drawMap();}else backdrop(d.f,0,d.court);
   const bottom=Math.max(0,Math.min(V,P.getBoundingClientRect().top));
   if(bottom<30)return;
   const me=d.n===s.name;
@@ -1245,6 +1295,8 @@ function warmRole(n,withActions=false){
   }
 }
 function warmBattleRoles(f,i){
+  requestOfficialArt(BG_CACHE[bgBattleKey({f,i})],'high');
+  requestOfficialArt(BG_CACHE.battle_grass,'low');
   for(const n of new Set([s.name,...(Array.isArray(s.follow)?s.follow:[]),'士兵',D[f]?.[i]?.[3]].filter(Boolean))){
     warmRole(n,true);
   }
@@ -1252,6 +1304,7 @@ function warmBattleRoles(f,i){
 warmRole(s.name,true);
 const portraitDialog=dialog;
 dialog=function(n,t,buttons,f,court=false,title=''){
+  requestOfficialArt(BG_CACHE[bgStoryKey({court,title,text:t})],'high');
   warmRole(n);
   roleImage(n,rolePortraitFile(t));
   portraitDialog(n,t,buttons,f,court,title);

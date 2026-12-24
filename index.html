@@ -6,6 +6,8 @@
 <title>三國入卷</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="multiplayer.css">
+<link rel="preload" as="image" href="backgrounds/story/common/bg_story_palace.png">
+<link rel="preload" as="image" href="backgrounds/story/shu/bg_story_shu_camp.png">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 /* 只控制隱藏狀態，不覆寫 style.css 原有的史冊置中與開闔尺寸。 */
@@ -263,7 +265,7 @@ try {
   const THREE=await import('three');window.THREE=THREE;
   await loadScript('./characters/character_manifest.js');
   await loadQuestionCsv();
-  await loadScript('./sketch.js?v=20261224-sprite-only');
+  await loadScript('./sketch.js?v=20261224-official-art-v2');
   if(!finishGameBoot()){
     /* 若程式載入成功但尚未建立封面，嘗試呼叫首頁。 */
     if(typeof window.home === "function") window.home();
