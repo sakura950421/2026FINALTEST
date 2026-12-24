@@ -117,6 +117,16 @@ body.sgTouchBattle #sgOnline:has(#sgBody[hidden]){display:none}
   #sgTouchStick{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   #sgTouchAction{width:58px;height:58px;bottom:calc(58px + env(safe-area-inset-bottom,0px));font-size:14px}
 }
+
+/* 同行武將提示：嵌入原本的答題區，保持戰場、搖桿及題目版面。 */
+#sgBattleHint[hidden]{display:none!important}
+#sgBattleHint{display:flex;align-items:center;gap:clamp(8px,1.5vw,16px);padding:8px 12px;margin:8px 0 11px;border:1px solid #c4aa75;border-radius:10px;background:linear-gradient(100deg,#e8d7ad,#fff7e4);color:#51412c;box-shadow:inset 0 0 0 2px #fffcf477;overflow-wrap:anywhere}
+#sgBattleHint .sgHintPortrait{flex:0 0 clamp(52px,14vmin,91px);height:clamp(52px,14vmin,91px);overflow:hidden;background:#dac9a47a;border:1px solid #c6ad7d;border-radius:7px}
+#sgBattleHint .sgHintPortrait img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#sgBattleHint .sgHintSpeech{flex:1;min-width:0}
+#sgBattleHint .sgHintSpeech strong{font-size:clamp(14px,2.25vmin,18px);color:#5f4728}
+#sgBattleHint .sgHintSpeech small{font-weight:400;color:#826e4e;font-size:inherit}
+#sgBattleHint .sgHintSpeech p{margin:4px 0 0;font-size:clamp(13px,2.1vmin,17px);line-height:1.5;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -217,7 +227,7 @@ try {
   const THREE=await import('three');window.THREE=THREE;
   await loadScript('./characters/character_manifest.js');
   await loadQuestionCsv();
-  await loadScript('./sketch.js?v=20261224-mobile-controls');
+  await loadScript('./sketch.js?v=20261224-companion-hints');
   if(!finishGameBoot()){
     /* 若程式載入成功但尚未建立封面，嘗試呼叫首頁。 */
     if(typeof window.home === "function") window.home();
